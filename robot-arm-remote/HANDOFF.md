@@ -24,7 +24,7 @@
 | מה | נתיב |
 |---|---|
 | שורש | `C:\Users\elila\Projects\Robotic_Arm` (קושחת הג'ויסטיק המקורית; לא משנים את קבצי המקור שלה) |
-| הפרויקט החדש | `C:\Users\elila\Projects\Robotic_Arm\robot-arm-remote` (repo נפרד, ענף `feature/remote-control`, לא מוזג) |
+| הפרויקט החדש | `C:\Users\elila\Projects\Robotic_Arm\robot-arm-remote` (חלק מהריפו המאוחד בשורש, ענף `main`, GitHub: https://github.com/Eli4231/Robotic_arm) |
 | מסמך תכנון | `docs/superpowers/specs/2026-11-27-remote-control-design.md` |
 | תוכנית עבודה | `docs/superpowers/plans/2026-11-27-remote-control.md` |
 | יומן ביצוע (החלטות וממצאים שנדחו) | `.superpowers/sdd/2026-11-27-remote-control/progress.md` (לא ב-git) |
