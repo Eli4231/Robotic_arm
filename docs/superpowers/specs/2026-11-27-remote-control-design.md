@@ -16,7 +16,7 @@
 
 ## 2. מצב קיים
 
-הפרויקט הקיים נמצא ב-`C:\Users\elila\OneDrive\מסמכים\PlatformIO\Projects\Robotic_Arm`. **לא משנים בו שום קובץ.** שמות הקבצים בסעיף הזה מתייחסים אליו.
+הפרויקט הקיים נמצא ב-`C:\Users\elila\Projects\Robotic_Arm`. **לא משנים בו שום קובץ.** שמות הקבצים בסעיף הזה מתייחסים אליו.
 
 - ESP32 DevKit (WROOM, בלי PSRAM), PlatformIO, Arduino, ספריית ESP32Servo.
 - `src/main.cpp`: שליטה בג'ויסטיק. `selftest.cpp`, `clawsetup.cpp`: קושחות עזר.
@@ -110,7 +110,7 @@ React Native, ‏Expo, ‏TypeScript. נבדקת ב-Expo Go על טלפון אמ
 הכול בתיקייה נפרדת בתוך `Robotic_Arm`, מחוץ ל-OneDrive (לפי בקשת המשתמש):
 
 ```
-C:\Users\elila\OneDrive\מסמכים\PlatformIO\Projects\Robotic_Arm\robot-arm-remote\
+C:\Users\elila\Projects\Robotic_Arm\robot-arm-remote\
   firmware\   פרויקט PlatformIO חדש ועצמאי
   app\        אפליקציית Expo
   tools\      סקריפט הבדיקה והשרת המדומה
