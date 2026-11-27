@@ -14,7 +14,7 @@ jest.mock('react-native-safe-area-context', () =>
 jest.mock('../src/measure', () => ({
   measureInPage: (view: any, done: (rect: object) => void) => {
     const positions: Record<string, [number, number]> = {
-      'arrow-up': [100, 0], 'arrow-left': [0, 100], 'arrow-right': [200, 100], 'arrow-down': [100, 200],
+      'arrow-up': [100, 0], 'arrow-left': [0, 100], 'arrow-right': [200, 100], 'arrow-down': [100, 200], estop: [100, 600],
     };
     const [x, y] = positions[view.props.testID];
     done({ x, y, width: 90, height: 80 });
@@ -22,7 +22,7 @@ jest.mock('../src/measure', () => ({
 }));
 
 type Finger = { identifier: number; pageX: number; pageY: number };
-const SPOTS = { up: [145, 40], left: [45, 140], right: [245, 140], down: [145, 240], nowhere: [600, 600] };
+const SPOTS = { up: [145, 40], left: [45, 140], right: [245, 140], down: [145, 240], nowhere: [600, 600], estop: [145, 640] };
 const finger = (identifier: number, spot: keyof typeof SPOTS): Finger =>
   ({ identifier, pageX: SPOTS[spot][0], pageY: SPOTS[spot][1] });
 
@@ -256,4 +256,15 @@ test('losing the touches to the system stops', async () => {
   await touch('responderTerminate', [], [finger(1, 'right')]);
   await advance(500);
   expect(commands(last())).toEqual([JOG('base', 1), STOP]);
+});
+
+test('a second finger on emergency stop works while an arrow is held', async () => {
+  await connected();
+  const arrow = finger(1, 'right');
+  const stopper = finger(2, 'estop');
+  await down(arrow);
+  await down(stopper, arrow);
+  await move(arrow, stopper);
+  await advance(500);
+  expect(commands(last())).toEqual([JOG('base', 1), '{"cmd":"estop"}']);
 });

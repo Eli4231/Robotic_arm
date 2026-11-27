@@ -4,9 +4,13 @@ export type Touch = { identifier: number | string; pageX: number; pageY: number 
 export type Rect = { x: number; y: number; width: number; height: number };
 export type ArrowRects = Partial<Record<Arrow, Rect>>;
 
-function arrowAt({ pageX, pageY }: Touch, rects: ArrowRects): Arrow | null {
-  for (const [name, r] of Object.entries(rects) as [Arrow, Rect][]) {
-    if (pageX >= r.x && pageX <= r.x + r.width && pageY >= r.y && pageY <= r.y + r.height) return name;
+export function contains(r: Rect | null, { pageX, pageY }: Touch): boolean {
+  return !!r && pageX >= r.x && pageX <= r.x + r.width && pageY >= r.y && pageY <= r.y + r.height;
+}
+
+function arrowAt(touch: Touch, rects: ArrowRects): Arrow | null {
+  for (const [name, rect] of Object.entries(rects) as [Arrow, Rect][]) {
+    if (contains(rect, touch)) return name;
   }
   return null;
 }

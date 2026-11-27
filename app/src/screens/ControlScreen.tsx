@@ -3,7 +3,7 @@ import { GestureResponderEvent, Pressable, StyleSheet, Text, View } from 'react-
 import { JogController } from '../jog';
 import { Arrow, arrowToJog, Vertical } from '../mapping';
 import { measureInPage } from '../measure';
-import { ArrowRects, PadTracker } from '../padTouch';
+import { ArrowRects, contains, PadTracker, Rect } from '../padTouch';
 import { Command } from '../protocol';
 import { Snapshot, Status } from '../robotClient';
 import { colors, shared } from '../theme';
@@ -40,6 +40,8 @@ export function ControlScreen({ snapshot, jog, send, onBack }: Props) {
   const tracker = useRef(new PadTracker()).current;
   const views = useRef<Partial<Record<Arrow, ComponentRef<typeof View> | null>>>({});
   const rects = useRef<ArrowRects>({});
+  const estopView = useRef<ComponentRef<typeof View>>(null);
+  const estopRect = useRef<Rect | null>(null);
   const heldRef = useRef<Arrow | null>(null);
   const [held, setHeld] = useState<Arrow | null>(null);
 
@@ -70,6 +72,7 @@ export function ControlScreen({ snapshot, jog, send, onBack }: Props) {
       const view = views.current[name];
       if (view) measureInPage(view, (rect) => (rects.current[name] = rect));
     }
+    if (estopView.current) measureInPage(estopView.current, (rect) => (estopRect.current = rect));
   }
 
   function follow({ nativeEvent }: GestureResponderEvent, ended = false) {
@@ -81,6 +84,19 @@ export function ControlScreen({ snapshot, jog, send, onBack }: Props) {
     );
     if (disabled) tracker.block();
     else hold(next);
+  }
+
+  // While the pad owns the touches the stop button gets none of its own, so a second finger
+  // on it is detected here.
+  function touchStarted(event: GestureResponderEvent) {
+    const onStop = event.nativeEvent.changedTouches.some((t) => contains(estopRect.current, t));
+    if (onStop && !disabled) {
+      toggleEstop();
+      heldRef.current = null;
+      setHeld(null);
+    } else {
+      follow(event);
+    }
   }
 
   function letGo() {
@@ -166,7 +182,7 @@ export function ControlScreen({ snapshot, jog, send, onBack }: Props) {
             measureArrows();
             follow(event);
           }}
-          onResponderStart={(event) => follow(event)}
+          onResponderStart={touchStarted}
           onResponderMove={(event) => follow(event)}
           onResponderEnd={(event) => follow(event, true)}
           onResponderRelease={letGo}
@@ -195,6 +211,9 @@ export function ControlScreen({ snapshot, jog, send, onBack }: Props) {
         </View>
 
         <Pressable
+          ref={estopView}
+          testID="estop"
+          onLayout={measureArrows}
           accessibilityRole="button"
           accessibilityLabel={estop ? 'המשך' : 'עצירת חירום'}
           disabled={!connected}
