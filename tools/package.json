@@ -1,0 +1,12 @@
+{
+  "name": "robot-arm-tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test protocol.test.mjs",
+    "mock": "node mock-robot.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.23.0"
+  }
+}
