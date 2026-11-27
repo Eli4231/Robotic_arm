@@ -26,7 +26,7 @@
 
 ```
 tools/     package.json, limits.json, mock-robot.mjs, protocol.test.mjs
-firmware/  platformio.ini, include/{limits.h,secrets.example.h},
+firmware/  platformio.ini, include/{arm_limits.h,secrets.example.h},
            lib/arm/{ArmController.h,.cpp,Protocol.h,.cpp},
            src/main.cpp, test/test_arm/test_main.cpp
 app/       App.tsx, src/{protocol,robotClient,jog,mapping}.ts, src/useRobot.ts,
@@ -77,7 +77,7 @@ README.md
 
 ### Task 2: לוגיקת הזרוע בקושחה
 
-**Files:** Create: `firmware/platformio.ini`, `firmware/lib/arm/ArmController.{h,cpp}`, `firmware/lib/arm/Protocol.{h,cpp}`, `firmware/include/limits.h`, `firmware/test/test_arm/test_main.cpp`
+**Files:** Create: `firmware/platformio.ini`, `firmware/lib/arm/ArmController.{h,cpp}`, `firmware/lib/arm/Protocol.{h,cpp}`, `firmware/include/arm_limits.h`, `firmware/test/test_arm/test_main.cpp`
 
 **Interfaces (Produces):**
 
@@ -114,7 +114,7 @@ bool handleMessage(ArmController &arm, const char *data, size_t length, uint32_t
 size_t writeState(const ArmController &arm, char *out, size_t size);
 ```
 
-`limits.h` מגדיר `const ArmConfig ARM_CONFIG` עם הערכים מ-Global Constraints. ג'ויסטיק לא משפיע כשהאפליקציה שולטת או ב-estop. חישובי זמן בחיסור unsigned.
+`arm_limits.h` מגדיר `const ArmConfig ARM_CONFIG` עם הערכים מ-Global Constraints. ג'ויסטיק לא משפיע כשהאפליקציה שולטת או ב-estop. חישובי זמן בחיסור unsigned.
 
 - [ ] **Step 1:** `platformio.ini`: סביבה `esp32dev` כמו בפרויקט הקיים (`board = esp32dev`, `monitor_speed = 115200`), ‏`platform = espressif32@6.12.0`, ‏`lib_deps`: ‏`madhephaestus/ESP32Servo`, ‏`links2004/WebSockets`, ‏`bblanchon/ArduinoJson@^7`.
 - [ ] **Step 2:** לכתוב בדיקות Unity (זמן מוזרק, בלי `delay` ובלי סרוואים). הבדיקות מגדירות `ArmConfig` משלהן עם הגבולות ההתחלתיים, ולא משתמשות ב-`ARM_CONFIG`:
@@ -251,7 +251,7 @@ export function arrowToJog(arrow: 'up' | 'down' | 'left' | 'right', vertical: Ve
 
 ### Task 6: כיול, בדיקה על הזרוע ו-README
 
-**Files:** Create: `README.md`; Modify: `firmware/include/limits.h`, `tools/limits.json`
+**Files:** Create: `README.md`; Modify: `firmware/include/arm_limits.h`, `tools/limits.json`
 
 - [ ] **Step 1:** המשתמש צורב את הפרויקט הקיים ‏(`pio run -t upload` בתיקייתו, בלי לשנות קבצים), מזיז כתף ומרפק לאט ורושם את הגבולות. אם תנועה נתקעת, עוצרים ב-`x`.
 - [ ] **Step 2:** להכניס את הגבולות (עם מרווח 2 מעלות מכל עצירה) לשני הקבצים; `pio test -d firmware` ו-`npm test` ב-`tools/`. Expected: עובר.
