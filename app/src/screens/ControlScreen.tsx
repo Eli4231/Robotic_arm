@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ComponentRef, useEffect, useRef, useState } from 'react';
+import { GestureResponderEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import { JogController } from '../jog';
 import { Arrow, arrowToJog, Vertical } from '../mapping';
+import { measureInPage } from '../measure';
+import { ArrowRects, PadTracker } from '../padTouch';
 import { Command } from '../protocol';
 import { Snapshot, Status } from '../robotClient';
 import { colors, shared } from '../theme';
@@ -34,21 +36,74 @@ export function ControlScreen({ snapshot, jog, send, onBack }: Props) {
   const estop = state?.estop ?? false;
   const disabled = !connected || estop;
 
+  // The whole pad is one touch responder, so every finger on it is followed.
+  const tracker = useRef(new PadTracker()).current;
+  const views = useRef<Partial<Record<Arrow, ComponentRef<typeof View> | null>>>({});
+  const rects = useRef<ArrowRects>({});
+  const heldRef = useRef<Arrow | null>(null);
+  const [held, setHeld] = useState<Arrow | null>(null);
+
   useEffect(() => () => jog.cancel(), [jog]);
 
+  // After a lost link or an emergency stop, a finger that is still down must be lifted first.
+  useEffect(() => {
+    if (!disabled) return;
+    tracker.block();
+    heldRef.current = null;
+    setHeld(null);
+  }, [disabled, tracker]);
+
+  function hold(next: Arrow | null) {
+    if (next === heldRef.current) return;
+    heldRef.current = next;
+    setHeld(next);
+    if (!next) {
+      jog.cancel();
+      return;
+    }
+    const { joint, dir } = arrowToJog(next, vertical);
+    jog.press(joint, dir);
+  }
+
+  function measureArrows() {
+    for (const name of Object.keys(ARROWS) as Arrow[]) {
+      const view = views.current[name];
+      if (view) measureInPage(view, (rect) => (rects.current[name] = rect));
+    }
+  }
+
+  function follow({ nativeEvent }: GestureResponderEvent, ended = false) {
+    // On some platforms the lifted finger is still listed in touches.
+    const lifted = new Set(ended ? nativeEvent.changedTouches.map((t) => t.identifier) : []);
+    const next = tracker.update(
+      nativeEvent.touches.filter((t) => !lifted.has(t.identifier)),
+      rects.current,
+    );
+    if (disabled) tracker.block();
+    else hold(next);
+  }
+
+  function letGo() {
+    tracker.update([], rects.current);
+    hold(null);
+  }
+
   function arrow(name: Arrow) {
-    const { joint, dir } = arrowToJog(name, vertical);
     return (
-      <Pressable
+      <View
+        ref={(view) => {
+          views.current[name] = view;
+        }}
+        testID={`arrow-${name}`}
+        collapsable={false}
+        accessible
         accessibilityRole="button"
         accessibilityLabel={ARROWS[name].label}
-        disabled={disabled}
-        onPressIn={() => jog.press(joint, dir)}
-        onPressOut={() => jog.release(joint, dir)}
-        style={({ pressed }) => [styles.key, pressed && styles.pressed, disabled && styles.disabled]}
+        accessibilityState={{ disabled }}
+        style={[styles.key, held === name && !disabled && styles.pressed, disabled && styles.disabled]}
       >
         <Text style={styles.symbol}>{ARROWS[name].symbol}</Text>
-      </Pressable>
+      </View>
     );
   }
 
@@ -67,12 +122,16 @@ export function ControlScreen({ snapshot, jog, send, onBack }: Props) {
   }
 
   function toggleVertical() {
-    jog.cancel();
+    tracker.block();
+    hold(null);
     setVertical((v) => (v === 'shoulder' ? 'elbow' : 'shoulder'));
   }
 
   function toggleEstop() {
-    if (!estop) jog.cancel({ silent: true });
+    if (!estop) {
+      tracker.block();
+      jog.cancel({ silent: true });
+    }
     send({ cmd: estop ? 'resume' : 'estop' });
   }
 
@@ -97,7 +156,22 @@ export function ControlScreen({ snapshot, jog, send, onBack }: Props) {
             : ' '}
         </Text>
 
-        <View style={styles.pad}>
+        <View
+          testID="pad"
+          style={styles.pad}
+          onLayout={measureArrows}
+          onStartShouldSetResponder={() => !disabled}
+          onResponderTerminationRequest={() => false}
+          onResponderGrant={(event) => {
+            measureArrows();
+            follow(event);
+          }}
+          onResponderStart={(event) => follow(event)}
+          onResponderMove={(event) => follow(event)}
+          onResponderEnd={(event) => follow(event, true)}
+          onResponderRelease={letGo}
+          onResponderTerminate={letGo}
+        >
           <View style={styles.row}>{arrow('up')}</View>
           <View style={styles.row}>
             {arrow('left')}
