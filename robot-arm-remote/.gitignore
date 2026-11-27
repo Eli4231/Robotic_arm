@@ -1,0 +1,4 @@
+node_modules/
+.pio/
+.expo/
+firmware/include/secrets.h
