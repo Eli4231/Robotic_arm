@@ -244,7 +244,7 @@ export function arrowToJog(arrow: 'up' | 'down' | 'left' | 'right', vertical: Ve
   - לוח חצים עם `onPressIn`/`onPressOut`; האמצעי מחליף "כתף"/"מרפק" (מבטל `jog` לפני ההחלפה) ומציג את הפעיל.
   - "פתח" ירוק, "סגור" אדום. כפתור "עצירת חירום" ⇄ "המשך" (פעיל כשמחוברים).
   - זוויות בטקסט קטן. כפתורי תנועה מושבתים בלי חיבור או ב-`estop`. ‏unmount מבטל `jog`.
-- [ ] **Step 4:** RTL: `I18nManager.allowRTL(false)` ב-`App.tsx` ויישור עברית מפורש (`textAlign`, `writingDirection`), כדי שחץ ימינה יישאר מימין בכל טלפון **[החלטת מתכנן]**.
+- [ ] **Step 4:** RTL: `I18nManager.allowRTL(false)` ב-`App.tsx` ויישור עברית מפורש (`textAlign`, `writingDirection`) **[החלטת מתכנן]**. ההגדרה עשויה לא לחול ב-Expo Go או לפני טעינה מחדש, ולכן למיכל לוח החצים ולשורת "פתח"/"סגור" נותנים גם `style={{ direction: 'ltr' }}`. בדיקה ב-Step 6 בטלפון שמוגדר בעברית: חץ ימינה נמצא מימין. `mapping.ts` משנים רק בגלל כיוון הסרוו, לא בגלל היפוך בתצוגה.
 - [ ] **Step 5:** `npm test` ו-`npx tsc --noEmit`. Expected: עובר.
 - [ ] **Step 6:** בדיקה ידנית עם Expo Go: ‏`node tools/mock-robot.mjs` (לאשר בחומת האש של Windows) ו-`npx expo start`. לבדוק: חיבור, תנועה בלחיצה ממושכת, עצירה בשחרור, צבת, estop, מעבר לרקע, כיבוי השרת וחזרתו, כתובת שגויה.
 - [ ] **Step 7:** Commit `feat(app): add connect and manual control screens`.
