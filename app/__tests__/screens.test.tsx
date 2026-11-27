@@ -268,3 +268,10 @@ test('a second finger on emergency stop works while an arrow is held', async () 
   await advance(500);
   expect(commands(last())).toEqual([JOG('base', 1), '{"cmd":"estop"}']);
 });
+
+test('the example address cannot be mistaken for a typed one', async () => {
+  await render(<App />);
+  const field = screen.getByLabelText('כתובת IP');
+  expect(field.props.placeholder).toBe('לדוגמה: 192.168.1.5');
+  expect(field.props.placeholderTextColor).toBe('#9ca3af');
+});

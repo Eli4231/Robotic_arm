@@ -55,7 +55,8 @@ export function ConnectScreen({ status, onConnect }: Props) {
           value={host}
           onChangeText={setHost}
           onSubmitEditing={connect}
-          placeholder="192.168.1.5"
+          placeholder="לדוגמה: 192.168.1.5"
+          placeholderTextColor="#9ca3af"
           keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'phone-pad'}
           autoCorrect={false}
         />
