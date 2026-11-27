@@ -107,10 +107,10 @@ React Native, ‏Expo, ‏TypeScript. נבדקת ב-Expo Go על טלפון אמ
 
 ## 7. מבנה קוד
 
-הכול בתיקייה נפרדת, מחוץ ל-OneDrive:
+הכול בתיקייה נפרדת בתוך `Robotic_Arm` (לפי בקשת המשתמש):
 
 ```
-C:\Users\elila\Projects\robot-arm-remote\
+C:\Users\elila\OneDrive\מסמכים\PlatformIO\Projects\Robotic_Arm\robot-arm-remote\
   firmware\   פרויקט PlatformIO חדש ועצמאי
   app\        אפליקציית Expo
   tools\      סקריפט הבדיקה והשרת המדומה

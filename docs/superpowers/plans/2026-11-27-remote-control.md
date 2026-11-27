@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- שורש העבודה: `C:\Users\elila\Projects\robot-arm-remote`. לא משנים שום קובץ ב-`...\OneDrive\מסמכים\PlatformIO\Projects\Robotic_Arm`.
+- שורש העבודה: `C:\Users\elila\OneDrive\מסמכים\PlatformIO\Projects\Robotic_Arm\robot-arm-remote`. לא משנים שום קובץ קיים ב-`Robotic_Arm` מחוץ לתיקייה הזאת.
 - פורט `81`. הודעה = אובייקט JSON אחד.
 - זמנים: צעד של מעלה כל `50ms`; ‏`jog` נשלח כל `100ms`; ‏Deadman ‏`300ms`; ‏`ping` כל `1000ms`; ניתוק לקוח אחרי `3000ms` שתיקה; `state` כל `200ms`; האפליקציה מנותקת אחרי `1000ms` בלי `state`; ניסיון חוזר אחרי `2000ms`.
 - פינים: base=16, shoulder=17, elbow=18, claw=5; ג'ויסטיק X=34, Y=35, כפתור=32. סרוו: 50Hz, פולס 500–2400.
