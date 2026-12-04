@@ -13,7 +13,7 @@ const char *const NAMES[] = {"base", "shoulder", "elbow", "wrist pitch", "wrist 
 const int JOINTS = 6;  // joint i is on channel i
 const int START_US = 1500;
 const int MIN_US = 600;
-const int MAX_US = 2400;
+const int MAX_US = 2500;
 const int STEP_US = 10;
 
 Adafruit_PWMServoDriver pwm;  // address 0x40
