@@ -5,10 +5,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-const limits = JSON.parse(readFileSync(new URL('./limits.json', import.meta.url)));
-const JOINTS = ['base', 'shoulder', 'elbow', 'claw'];
-const [CLAW_OPEN, CLAW_CLOSED] = limits.claw;
-const CLAW_TRAVEL_MS = (CLAW_CLOSED - CLAW_OPEN) * 50 + 600;
+const { limits, stepUs, clawOpen: CLAW_OPEN, clawClosed: CLAW_CLOSED } =
+  JSON.parse(readFileSync(new URL('./limits.json', import.meta.url)));
+const JOINTS = ['base', 'shoulder', 'elbow', 'wristPitch', 'wristRoll', 'claw'];
+const CLAW_TRAVEL_MS = Math.ceil((CLAW_CLOSED - CLAW_OPEN) / stepUs) * 50 + 600;
 
 let url = process.env.ROBOT_URL;
 let mock;
@@ -121,15 +121,27 @@ test('deadman halts a single jog', async () => {
   await sleep(700);
   const a = (await c.next()).base;
   const moved = Math.abs(a - before);
-  assert.ok(moved >= 4 && moved <= 8, `moved ${moved}`);
+  assert.ok(moved >= 4 * stepUs && moved <= 8 * stepUs, `moved ${moved}`);
   await sleep(500);
   assert.equal((await c.next()).base, a);
+});
+
+test('both wrist joints jog', async () => {
+  const c = await open();
+  for (const joint of ['wristPitch', 'wristRoll']) {
+    const before = (await c.next())[joint];
+    const dir = roomDir(joint, before);
+    await hold(c, joint, dir, 400);
+    c.send({ cmd: 'stop' });
+    await sleep(300);
+    assert.ok(((await c.next())[joint] - before) * dir > 0, `${joint} did not move`);
+  }
 });
 
 test('limits are enforced', async () => {
   const c = await open();
   const [min, max] = limits.shoulder;
-  const ms = (max - min) * 50 + 500;
+  const ms = Math.ceil((max - min) / stepUs) * 50 + 500;
   await hold(c, 'shoulder', 1, ms);
   assert.equal((await c.next()).shoulder, max);
   await hold(c, 'shoulder', -1, ms);

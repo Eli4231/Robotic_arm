@@ -5,31 +5,31 @@ import { networkInterfaces } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
 
-const limits = JSON.parse(readFileSync(new URL('./limits.json', import.meta.url)));
-const [CLAW_OPEN, CLAW_CLOSED] = limits.claw;
+const config = JSON.parse(readFileSync(new URL('./limits.json', import.meta.url)));
+const { limits, home, stepUs, clawOpen: CLAW_OPEN, clawClosed: CLAW_CLOSED } = config;
 const STEP_MS = 50;
 const JOG_TIMEOUT_MS = 300;
 const CLIENT_TIMEOUT_MS = 3000;
 const STATE_MS = 200;
-const JOG_JOINTS = ['base', 'shoulder', 'elbow'];
+const JOG_JOINTS = ['base', 'shoulder', 'elbow', 'wristPitch', 'wristRoll'];
 
 const clamp = (v, [min, max]) => Math.min(max, Math.max(min, v));
 
 function createArm() {
-  const angle = Object.fromEntries(Object.entries(limits).map(([j, l]) => [j, clamp(90, l)]));
+  const position = Object.fromEntries(Object.entries(limits).map(([j, l]) => [j, clamp(home[j], l)]));
   let jog = null;
-  let clawTarget = CLAW_OPEN;
+  let clawTarget = position.claw;
   let estop = false;
   let lastStep = Date.now();
 
   function halt() {
     jog = null;
-    clawTarget = angle.claw;
+    clawTarget = position.claw;
   }
 
   return {
     halt,
-    state: () => ({ type: 'state', ...angle, estop }),
+    state: () => ({ type: 'state', ...position, estop }),
     handle(text) {
       let m;
       try { m = JSON.parse(text); } catch { return; }
@@ -54,10 +54,12 @@ function createArm() {
       const now = Date.now();
       if (jog && now - jog.at >= JOG_TIMEOUT_MS) jog = null;
       if (now - lastStep < STEP_MS) return;
-      lastStep = now;
+      // Keep the nominal rate: timers wake late (about 15 ms apart on Windows), unlike the board's loop.
+      lastStep = now - lastStep < 2 * STEP_MS ? lastStep + STEP_MS : now;
       if (estop) return;
-      if (jog) angle[jog.joint] = clamp(angle[jog.joint] + jog.dir, limits[jog.joint]);
-      angle.claw += Math.sign(clawTarget - angle.claw);
+      if (jog) position[jog.joint] = clamp(position[jog.joint] + jog.dir * stepUs, limits[jog.joint]);
+      const left = clawTarget - position.claw;
+      position.claw += Math.sign(left) * Math.min(stepUs, Math.abs(left));
     },
   };
 }

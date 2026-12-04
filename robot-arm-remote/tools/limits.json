@@ -1,1 +1,7 @@
-{"base":[25,105],"shoulder":[89,98],"elbow":[77,87],"claw":[62,87]}
+{
+  "limits": {"base":[600,2400],"shoulder":[1170,2500],"elbow":[600,1820],"wristPitch":[500,1800],"wristRoll":[600,2500],"claw":[1430,2220]},
+  "home": {"base":1500,"shoulder":1500,"elbow":1500,"wristPitch":700,"wristRoll":1500,"claw":1870},
+  "clawOpen": 1430,
+  "clawClosed": 2220,
+  "stepUs": 10
+}
