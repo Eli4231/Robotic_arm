@@ -171,8 +171,10 @@ test('gauges show where each joint is in its range', async () => {
   expect(screen.getByTestId('marker-base')).toHaveStyle({ left: '50%' });
   expect(screen.getByTestId('marker-shoulder')).toHaveStyle({ left: `${(330 / 1330) * 100}%` });
   // Turning right lowers the base pulse, and the marker moves right with it.
-  await receive({ ...STATE, base: 600 });
+  await receive({ ...STATE, base: 600, wristRoll: 2500 });
   expect(screen.getByTestId('marker-base')).toHaveStyle({ left: '100%' });
+  // The right roll arrow raises the pulse, so this gauge is not mirrored.
+  expect(screen.getByTestId('marker-wristRoll')).toHaveStyle({ left: '100%' });
 });
 
 test('roll arrows turn the wrist', async () => {

@@ -234,7 +234,7 @@ export function ControlScreen({ snapshot, jog, send, onBack }: Props) {
             styles.estop,
             estop && styles.resume,
             pressed && styles.dim,
-            !connected && styles.disabled,
+            !connected && styles.offline,
           ]}
         >
           <Text style={styles.estopText}>{estop ? 'המשך' : 'עצירת\nחירום'}</Text>
@@ -278,5 +278,7 @@ const styles = StyleSheet.create({
   // A round red mushroom button on yellow, like the emergency stop of a real machine.
   estop: { alignSelf: 'center', width: 92, height: 92, borderRadius: 46, backgroundColor: colors.red, borderWidth: 7, borderColor: colors.redDark, alignItems: 'center', justifyContent: 'center' },
   resume: { backgroundColor: colors.panel, borderColor: colors.ink },
+  // Grey while there is no link: a stop button that cannot work must not look live.
+  offline: { backgroundColor: '#7D8584', borderColor: '#5C6362' },
   estopText: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 21, color: colors.white, textAlign: 'center', writingDirection: 'rtl' },
 });

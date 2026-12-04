@@ -1,5 +1,6 @@
 // Calibrated range of every joint in microseconds, for the position gauges.
-// Must match tools/limits.json and firmware/include/arm_limits.h (checked by __tests__/joints.test.ts).
+// Must match firmware/include/arm_limits.h and tools/limits.json (the latter is checked by
+// __tests__/joints.test.ts).
 export const JOINT_LIMITS = {
   base: [600, 2400],
   shoulder: [1170, 2500],

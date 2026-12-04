@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { fraction, Joint, JOINT_NAMES } from '../joints';
-import { Vertical } from '../mapping';
+import { arrowToJog, Vertical } from '../mapping';
 import { RobotState } from '../protocol';
 import { colors, fonts, hebrew } from '../theme';
 
@@ -22,10 +22,12 @@ const isVertical = (joint: Joint): joint is Vertical =>
 // One gauge per joint: where it is inside its calibrated range. Tapping the gauge of a joint
 // that the up/down arrows can drive selects it.
 export function Gauges({ state, vertical, onSelect }: Props) {
-  // The base turns right as its pulse gets smaller, so its gauge is mirrored to follow the arrows.
+  // A gauge is mirrored when its right arrow lowers the pulse, so the marker follows the arrow.
+  // This is read from the arrow mapping: reversing a direction there reverses the gauge too.
   function place(joint: Joint, position: number) {
     const at = fraction(joint, position);
-    return (joint === 'base' ? 1 - at : at) * 100;
+    const arrow = joint === 'base' ? 'right' : joint === 'wristRoll' ? 'rollRight' : null;
+    return (arrow && arrowToJog(arrow, vertical).dir < 0 ? 1 - at : at) * 100;
   }
 
   function gauge(joint: Joint) {
