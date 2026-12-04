@@ -1,9 +1,8 @@
 // Messages exchanged with the robot. See docs/superpowers/specs.
-export type JogJoint = 'base' | 'shoulder' | 'elbow' | 'wristPitch' | 'wristRoll';
+export type JogJoint = 'base' | 'shoulder' | 'elbow' | 'wristPitch' | 'wristRoll' | 'claw';
 export type Dir = 1 | -1;
 export type Command =
   | { cmd: 'jog'; joint: JogJoint; dir: Dir }
-  | { cmd: 'claw'; value: 'open' | 'close' }
   | { cmd: 'stop' | 'estop' | 'resume' | 'ping' };
 
 export type RobotState = {

@@ -11,7 +11,7 @@ const STEP_MS = 50;
 const JOG_TIMEOUT_MS = 300;
 const CLIENT_TIMEOUT_MS = 3000;
 const STATE_MS = 200;
-const JOG_JOINTS = ['base', 'shoulder', 'elbow', 'wristPitch', 'wristRoll'];
+const JOG_JOINTS = ['base', 'shoulder', 'elbow', 'wristPitch', 'wristRoll', 'claw'];
 
 const clamp = (v, [min, max]) => Math.min(max, Math.max(min, v));
 
@@ -36,6 +36,7 @@ function createArm() {
       if (m?.cmd === 'jog') {
         if (!estop && JOG_JOINTS.includes(m.joint) && (m.dir === 1 || m.dir === -1)) {
           jog = { joint: m.joint, dir: m.dir, at: Date.now() };
+          if (m.joint === 'claw') clawTarget = position.claw;
         }
       } else if (m?.cmd === 'claw') {
         if (!estop && (m.value === 'open' || m.value === 'close')) {
@@ -57,7 +58,10 @@ function createArm() {
       // Keep the nominal rate: timers wake late (about 15 ms apart on Windows), unlike the board's loop.
       lastStep = now - lastStep < 2 * STEP_MS ? lastStep + STEP_MS : now;
       if (estop) return;
-      if (jog) position[jog.joint] = clamp(position[jog.joint] + jog.dir * stepUs, limits[jog.joint]);
+      if (jog) {
+        position[jog.joint] = clamp(position[jog.joint] + jog.dir * stepUs, limits[jog.joint]);
+        if (jog.joint === 'claw') clawTarget = position.claw;
+      }
       const left = clawTarget - position.claw;
       position.claw += Math.sign(left) * Math.min(stepUs, Math.abs(left));
     },

@@ -30,7 +30,9 @@ bool ArmController::clientTimedOut(uint32_t now) const {
 }
 
 bool ArmController::jog(JointId joint, int dir, uint32_t now) {
-  if (estop_ || joint >= CLAW || (dir != 1 && dir != -1)) return false;
+  if (estop_ || joint >= JOINT_COUNT || (dir != 1 && dir != -1)) return false;
+  // Holding the claw takes over from an automatic open/close that may still be running.
+  if (joint == CLAW) clawTarget_ = position_[CLAW];
   jogging_ = true;
   jogJoint_ = joint;
   jogDir_ = dir;
@@ -74,7 +76,10 @@ void ArmController::tick(uint32_t now) {
   lastStep_ = now;
   if (estop_) return;
 
-  if (jogging_) step(jogJoint_, jogDir_);
+  if (jogging_) {
+    step(jogJoint_, jogDir_);
+    if (jogJoint_ == CLAW) clawTarget_ = position_[CLAW];  // stays where it is released
+  }
   if (joystickActive()) {
     step(BASE, joyX_);
     step(joyYJoint_, joyY_);

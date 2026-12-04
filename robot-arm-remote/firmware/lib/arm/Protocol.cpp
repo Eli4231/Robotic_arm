@@ -11,6 +11,7 @@ static bool jointFromName(const char *name, JointId &joint) {
   else if (is(name, "elbow")) joint = ELBOW;
   else if (is(name, "wristPitch")) joint = WRIST_PITCH;
   else if (is(name, "wristRoll")) joint = WRIST_ROLL;
+  else if (is(name, "claw")) joint = CLAW;
   else return false;
   return true;
 }

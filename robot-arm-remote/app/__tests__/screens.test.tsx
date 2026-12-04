@@ -14,7 +14,7 @@ jest.mock('react-native-safe-area-context', () =>
 jest.mock('../src/measure', () => ({
   measureInPage: (view: any, done: (rect: object) => void) => {
     const positions: Record<string, [number, number]> = {
-      'arrow-up': [100, 0], 'arrow-left': [0, 100], 'arrow-right': [200, 100], 'arrow-down': [100, 200], 'arrow-rollLeft': [0, 300], 'arrow-rollRight': [200, 300], estop: [100, 600],
+      'arrow-up': [100, 0], 'arrow-left': [0, 100], 'arrow-right': [200, 100], 'arrow-down': [100, 200], 'arrow-rollLeft': [0, 300], 'arrow-rollRight': [200, 300], 'arrow-clawOpen': [0, 400], 'arrow-clawClose': [200, 400], estop: [100, 600],
     };
     const [x, y] = positions[view.props.testID];
     done({ x, y, width: 90, height: 80 });
@@ -22,7 +22,7 @@ jest.mock('../src/measure', () => ({
 }));
 
 type Finger = { identifier: number; pageX: number; pageY: number };
-const SPOTS = { up: [145, 40], left: [45, 140], right: [245, 140], down: [145, 240], rollLeft: [45, 340], rollRight: [245, 340], nowhere: [600, 600], estop: [145, 640] };
+const SPOTS = { up: [145, 40], left: [45, 140], right: [245, 140], down: [145, 240], rollLeft: [45, 340], rollRight: [245, 340], clawOpen: [45, 440], clawClose: [245, 440], nowhere: [600, 600], estop: [145, 640] };
 const finger = (identifier: number, spot: keyof typeof SPOTS): Finger =>
   ({ identifier, pageX: SPOTS[spot][0], pageY: SPOTS[spot][1] });
 
@@ -186,11 +186,16 @@ test('roll arrows turn the wrist', async () => {
   expect(commands(last())).toEqual([JOG('wristRoll', 1), STOP, JOG('wristRoll', -1), STOP]);
 });
 
-test('claw buttons', async () => {
+test('the claw moves only while its button is held', async () => {
   await connected();
-  await fireEvent.press(button('פתח'));
-  await fireEvent.press(button('סגור'));
-  expect(commands(last())).toEqual(['{"cmd":"claw","value":"open"}', '{"cmd":"claw","value":"close"}']);
+  await down(finger(1, 'clawClose'));
+  await advance(100);
+  await up(finger(1, 'clawClose'));
+  await advance(500);
+  await down(finger(2, 'clawOpen'));
+  await up(finger(2, 'clawOpen'));
+  await advance(500);
+  expect(commands(last())).toEqual([JOG('claw', 1), JOG('claw', 1), STOP, JOG('claw', -1), STOP]);
 });
 
 test('emergency stop disables movement until resumed', async () => {

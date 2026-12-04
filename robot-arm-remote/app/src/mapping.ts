@@ -1,7 +1,7 @@
 import { Dir, JogJoint } from './protocol';
 
 export type Vertical = 'shoulder' | 'elbow' | 'wristPitch';
-export type Arrow = 'up' | 'down' | 'left' | 'right' | 'rollLeft' | 'rollRight';
+export type Arrow = 'up' | 'down' | 'left' | 'right' | 'rollLeft' | 'rollRight' | 'clawOpen' | 'clawClose';
 
 // If the arm moves opposite to an arrow, change the direction here.
 export function arrowToJog(arrow: Arrow, vertical: Vertical): { joint: JogJoint; dir: Dir } {
@@ -15,6 +15,11 @@ export function arrowToJog(arrow: Arrow, vertical: Vertical): { joint: JogJoint;
       return { joint: 'wristRoll', dir: 1 };
     case 'rollLeft':
       return { joint: 'wristRoll', dir: -1 };
+    // A larger pulse closes the claw (measured).
+    case 'clawClose':
+      return { joint: 'claw', dir: 1 };
+    case 'clawOpen':
+      return { joint: 'claw', dir: -1 };
     case 'up':
       return { joint: vertical, dir: 1 };
     case 'down':

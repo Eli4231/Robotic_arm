@@ -46,6 +46,27 @@ void test_claw_stops_on_target() {
   TEST_ASSERT_EQUAL(1895, arm.position(CLAW));
 }
 
+// The claw can be held like any joint: it moves only while the jog is repeated.
+void test_claw_jog() {
+  ArmController arm(CONFIG);
+  arm.connect(0);
+  arm.claw(true);  // a pending automatic move is replaced by the jog
+  TEST_ASSERT_TRUE(send(arm, "{\"cmd\":\"jog\",\"joint\":\"claw\",\"dir\":1}"));
+  arm.tick(50);
+  TEST_ASSERT_EQUAL(1760, arm.position(CLAW));
+  arm.stop();
+  run(arm, 60, 1000);
+  TEST_ASSERT_EQUAL(1760, arm.position(CLAW));
+  for (uint32_t t = 1010; t <= 3000; t += 10) {
+    arm.jog(CLAW, 1, t);
+    arm.tick(t);
+  }
+  TEST_ASSERT_EQUAL(1900, arm.position(CLAW));
+  arm.jog(CLAW, -1, 3000);
+  run(arm, 3010, 5000);  // never repeated: the deadman halts it
+  TEST_ASSERT_TRUE(arm.position(CLAW) < 1900 && arm.position(CLAW) >= 1840);
+}
+
 void test_wrist_joints() {
   ArmController arm(CONFIG);
   arm.connect(0);
@@ -224,7 +245,7 @@ void test_protocol_invalid() {
   const char *bad[] = {
       "garbage",
       "{}",
-      "{\"cmd\":\"jog\",\"joint\":\"claw\",\"dir\":1}",
+      "{\"cmd\":\"jog\",\"joint\":\"neck\",\"dir\":1}",
       "{\"cmd\":\"jog\",\"joint\":\"base\",\"dir\":5}",
       "{\"cmd\":\"jog\",\"joint\":\"base\",\"dir\":\"1\"}",
       "{\"cmd\":\"claw\",\"value\":\"x\"}",
@@ -257,6 +278,7 @@ void setup() {
   UNITY_BEGIN();
   RUN_TEST(test_start_position);
   RUN_TEST(test_claw_stops_on_target);
+  RUN_TEST(test_claw_jog);
   RUN_TEST(test_wrist_joints);
   RUN_TEST(test_one_step_per_50ms);
   RUN_TEST(test_deadman);

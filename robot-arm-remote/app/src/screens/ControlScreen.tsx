@@ -31,6 +31,8 @@ const ARROWS: Record<Arrow, { label: string; symbol: string }> = {
   right: { label: 'ימינה', symbol: '▶︎' },
   rollLeft: { label: 'סיבוב שמאלה', symbol: '↺' },
   rollRight: { label: 'סיבוב ימינה', symbol: '↻' },
+  clawOpen: { label: 'פתח', symbol: 'פתח' },
+  clawClose: { label: 'סגור', symbol: 'סגור' },
 };
 
 export function ControlScreen({ snapshot, jog, send, onBack }: Props) {
@@ -108,7 +110,9 @@ export function ControlScreen({ snapshot, jog, send, onBack }: Props) {
     hold(null);
   }
 
+  // A key that moves the arm for as long as a finger is on it.
   function arrow(name: Arrow) {
+    const claw = name === 'clawOpen' || name === 'clawClose';
     return (
       <View
         ref={(view) => {
@@ -120,24 +124,10 @@ export function ControlScreen({ snapshot, jog, send, onBack }: Props) {
         accessibilityRole="button"
         accessibilityLabel={ARROWS[name].label}
         accessibilityState={{ disabled }}
-        style={[styles.key, held === name && !disabled && styles.pressed, disabled && styles.disabled]}
+        style={[claw ? styles.claw : styles.key, held === name && !disabled && styles.pressed, disabled && styles.disabled]}
       >
-        <Text style={styles.symbol}>{ARROWS[name].symbol}</Text>
+        <Text style={claw ? styles.clawText : styles.symbol}>{ARROWS[name].symbol}</Text>
       </View>
-    );
-  }
-
-  function clawButton(label: string, value: 'open' | 'close') {
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        disabled={disabled}
-        onPress={() => send({ cmd: 'claw', value })}
-        style={({ pressed }) => [styles.claw, pressed && styles.clawPressed, disabled && styles.disabled]}
-      >
-        <Text style={styles.clawText}>{label}</Text>
-      </Pressable>
     );
   }
 
@@ -176,9 +166,10 @@ export function ControlScreen({ snapshot, jog, send, onBack }: Props) {
           <Gauges state={state} vertical={vertical} onSelect={selectVertical} />
         </View>
 
+        {/* One touch responder for every hold-to-move key, claw included. */}
         <View
           testID="pad"
-          style={styles.pad}
+          style={styles.controls}
           onLayout={measureArrows}
           onStartShouldSetResponder={() => !disabled}
           onResponderTerminationRequest={() => false}
@@ -192,34 +183,36 @@ export function ControlScreen({ snapshot, jog, send, onBack }: Props) {
           onResponderRelease={letGo}
           onResponderTerminate={letGo}
         >
-          <View style={styles.row}>{arrow('up')}</View>
-          <View style={styles.row}>
-            {arrow('left')}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="החלפת מפרק"
-              onPress={() => selectVertical(NEXT_VERTICAL[vertical])}
-              style={({ pressed }) => [styles.selector, pressed && styles.dim]}
-            >
-              <Text style={styles.joint}>{JOINT_NAMES[vertical]}</Text>
-              <Text style={styles.hint}>החלפה</Text>
-            </Pressable>
-            {arrow('right')}
-          </View>
-          <View style={styles.row}>{arrow('down')}</View>
-          <View style={styles.divider} />
-          <View style={styles.row}>
-            {arrow('rollLeft')}
-            <View style={styles.rollLabel}>
-              <Text style={styles.hint}>סיבוב כף</Text>
+          <View style={styles.pad}>
+            <View style={styles.row}>{arrow('up')}</View>
+            <View style={styles.row}>
+              {arrow('left')}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="החלפת מפרק"
+                onPress={() => selectVertical(NEXT_VERTICAL[vertical])}
+                style={({ pressed }) => [styles.selector, pressed && styles.dim]}
+              >
+                <Text style={styles.joint}>{JOINT_NAMES[vertical]}</Text>
+                <Text style={styles.hint}>החלפה</Text>
+              </Pressable>
+              {arrow('right')}
             </View>
-            {arrow('rollRight')}
+            <View style={styles.row}>{arrow('down')}</View>
+            <View style={styles.divider} />
+            <View style={styles.row}>
+              {arrow('rollLeft')}
+              <View style={styles.rollLabel}>
+                <Text style={styles.hint}>סיבוב כף</Text>
+              </View>
+              {arrow('rollRight')}
+            </View>
           </View>
-        </View>
 
-        <View style={styles.clawRow}>
-          {clawButton('פתח', 'open')}
-          {clawButton('סגור', 'close')}
+          <View style={styles.clawRow}>
+            {arrow('clawOpen')}
+            {arrow('clawClose')}
+          </View>
         </View>
 
         <Pressable
@@ -257,7 +250,8 @@ const styles = StyleSheet.create({
   status: { fontFamily: fonts.bold, fontSize: 15, writingDirection: 'rtl' },
   stopped: { flex: 1, fontFamily: fonts.bold, fontSize: 15, color: colors.redDark, writingDirection: 'rtl' },
   // direction: 'ltr' keeps the right arrow on the right, whatever the phone's language.
-  pad: { direction: 'ltr', flex: 1, justifyContent: 'center', gap: 8, paddingVertical: 10, backgroundColor: colors.panel, borderRadius: 18 },
+  controls: { direction: 'ltr', flex: 1, gap: 8 },
+  pad: { flex: 1, justifyContent: 'center', gap: 8, paddingVertical: 10, backgroundColor: colors.panel, borderRadius: 18 },
   // Rows shrink on short screens so the stop button never leaves the screen.
   row: { flex: 1, maxHeight: 76, flexDirection: 'row', justifyContent: 'center', gap: 8 },
   key: { width: 96, borderRadius: 14, backgroundColor: colors.key, borderBottomWidth: 6, borderColor: colors.keyEdge, alignItems: 'center', justifyContent: 'center' },
@@ -271,9 +265,8 @@ const styles = StyleSheet.create({
   hint: { fontFamily: fonts.body, fontSize: 12, color: colors.onPanel },
   divider: { height: 1, marginHorizontal: 24, backgroundColor: colors.line },
   rollLabel: { width: 96, alignItems: 'center', justifyContent: 'center' },
-  clawRow: { direction: 'ltr', flexDirection: 'row', gap: 10 },
+  clawRow: { flexDirection: 'row', gap: 10 },
   claw: { flex: 1, height: 52, borderRadius: 12, backgroundColor: colors.key, borderBottomWidth: 5, borderColor: colors.keyEdge, alignItems: 'center', justifyContent: 'center' },
-  clawPressed: { backgroundColor: colors.white, borderBottomWidth: 2, transform: [{ translateY: 2 }] },
   clawText: { fontFamily: fonts.bold, fontSize: 20, color: colors.ink },
   // A round red mushroom button on yellow, like the emergency stop of a real machine.
   estop: { alignSelf: 'center', width: 92, height: 92, borderRadius: 46, backgroundColor: colors.red, borderWidth: 7, borderColor: colors.redDark, alignItems: 'center', justifyContent: 'center' },

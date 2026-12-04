@@ -138,6 +138,19 @@ test('both wrist joints jog', async () => {
   }
 });
 
+test('claw moves only while held', async () => {
+  const c = await open();
+  const before = (await c.next()).claw;
+  const dir = roomDir('claw', before);
+  await hold(c, 'claw', dir, 400);
+  c.send({ cmd: 'stop' });
+  await sleep(300);
+  const a = (await c.next()).claw;
+  assert.ok((a - before) * dir > 0, `claw ${before} -> ${a}, dir ${dir}`);
+  await sleep(500);
+  assert.equal((await c.next()).claw, a);
+});
+
 test('limits are enforced', async () => {
   const c = await open();
   const [min, max] = limits.shoulder;
@@ -211,7 +224,7 @@ test('invalid messages are ignored', async () => {
   const before = await c.next();
   const bad = [
     'garbage', '{}',
-    { cmd: 'jog', joint: 'claw', dir: 1 },
+    { cmd: 'jog', joint: 'neck', dir: 1 },
     { cmd: 'jog', joint: 'base', dir: 5 },
     { cmd: 'jog', joint: 'base', dir: '1' },
     { cmd: 'claw', value: 'x' },
