@@ -1,3 +1,7 @@
+import { IBMPlexSansHebrew_500Medium } from '@expo-google-fonts/ibm-plex-sans-hebrew/500Medium';
+import { IBMPlexSansHebrew_700Bold } from '@expo-google-fonts/ibm-plex-sans-hebrew/700Bold';
+import { Karantina_700Bold } from '@expo-google-fonts/karantina/700Bold';
+import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { BackHandler, I18nManager, StyleSheet } from 'react-native';
@@ -13,6 +17,8 @@ I18nManager.allowRTL(false);
 export default function App() {
   const { snapshot, connect, disconnect, send, jog } = useRobot();
   const [controlling, setControlling] = useState(false);
+  // Not waited for: until the fonts arrive (or if they fail) the system font is used.
+  useFonts({ Karantina_700Bold, IBMPlexSansHebrew_500Medium, IBMPlexSansHebrew_700Bold });
 
   // Once connected, stay on the control screen even if the link drops (it shows the status).
   useEffect(() => {
@@ -36,8 +42,8 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <SafeAreaView style={styles.safe} edges={['top']}>
-        <StatusBar style="light" />
-        <SafeAreaView style={styles.content} edges={['bottom', 'left', 'right']}>
+        <StatusBar style="dark" />
+        <SafeAreaView style={controlling ? styles.safe : styles.panel} edges={['bottom', 'left', 'right']}>
           {controlling ? (
             <ControlScreen snapshot={snapshot} jog={jog} send={send} onBack={back} />
           ) : (
@@ -50,6 +56,7 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.blue },
-  content: { flex: 1, backgroundColor: colors.white },
+  safe: { flex: 1, backgroundColor: colors.shell },
+  // The connect screen ends in the dark panel, which continues under the home indicator.
+  panel: { flex: 1, backgroundColor: colors.panel },
 });

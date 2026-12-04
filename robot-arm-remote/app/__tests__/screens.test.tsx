@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from 'react-native';
 import App from '../App';
@@ -76,6 +76,8 @@ const receive = (message: object = STATE) =>
 const advance = (ms: number) => act(async () => { jest.advanceTimersByTime(ms); });
 const commands = (socket: FakeSocket) => socket.sent.filter((m) => !m.includes('ping'));
 const button = (label: string) => screen.getByLabelText(label);
+// The joint shown on the button between the arrows (its name also appears on a gauge).
+const selected = (name: string) => within(button('החלפת מפרק')).getByText(name);
 
 async function connectTo(address: string) {
   await render(<App />);
@@ -134,20 +136,43 @@ test('holding an arrow jogs and releasing stops', async () => {
 
 test('center button cycles shoulder, elbow, wrist pitch', async () => {
   await connected();
-  expect(screen.getByText('כתף')).toBeTruthy();
+  expect(selected('כתף')).toBeTruthy();
   await down(finger(1, 'up'));
   await up(finger(1, 'up'));
   await fireEvent.press(button('החלפת מפרק'));
-  expect(screen.getByText('מרפק')).toBeTruthy();
+  expect(selected('מרפק')).toBeTruthy();
   await down(finger(2, 'down'));
   await up(finger(2, 'down'));
   await fireEvent.press(button('החלפת מפרק'));
-  expect(screen.getByText('הטיה')).toBeTruthy();
+  expect(selected('הטיה')).toBeTruthy();
   await down(finger(3, 'up'));
   await up(finger(3, 'up'));
   await fireEvent.press(button('החלפת מפרק'));
-  expect(screen.getByText('כתף')).toBeTruthy();
+  expect(selected('כתף')).toBeTruthy();
   expect(commands(last())).toEqual([JOG('shoulder', 1), STOP, JOG('elbow', -1), STOP, JOG('wristPitch', 1), STOP]);
+});
+
+test('tapping a gauge selects the joint for up and down', async () => {
+  await connected();
+  await down(finger(1, 'up'));
+  await fireEvent.press(button('בחירת מרפק'));
+  // The finger that was already down must not start moving the new joint.
+  await move(finger(1, 'up'));
+  await advance(500);
+  await up(finger(1, 'up'));
+  await down(finger(2, 'up'));
+  await up(finger(2, 'up'));
+  expect(selected('מרפק')).toBeTruthy();
+  expect(commands(last())).toEqual([JOG('shoulder', 1), STOP, JOG('elbow', 1), STOP]);
+});
+
+test('gauges show where each joint is in its range', async () => {
+  await connected();
+  expect(screen.getByTestId('marker-base')).toHaveStyle({ left: '50%' });
+  expect(screen.getByTestId('marker-shoulder')).toHaveStyle({ left: `${(330 / 1330) * 100}%` });
+  // Turning right lowers the base pulse, and the marker moves right with it.
+  await receive({ ...STATE, base: 600 });
+  expect(screen.getByTestId('marker-base')).toHaveStyle({ left: '100%' });
 });
 
 test('roll arrows turn the wrist', async () => {

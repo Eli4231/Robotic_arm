@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { toRobotUrl } from '../protocol';
 import { Status } from '../robotClient';
-import { colors, hebrew, shared } from '../theme';
+import { colors, fonts, hebrew } from '../theme';
 
 const HOST_KEY = 'robotHost';
 
@@ -43,11 +43,12 @@ export function ConnectScreen({ status, onConnect }: Props) {
   else if (status === 'connecting') message = 'מתחבר...';
 
   return (
-    <View style={shared.screen}>
-      <View style={shared.header}>
-        <Text style={shared.title}>ממחזר חכם</Text>
+    <View style={styles.screen}>
+      <View style={styles.nameplate}>
+        <Text style={styles.name}>ממחזר חכם</Text>
+        <Text style={styles.about}>שלט לזרוע רובוטית עם שישה מפרקים</Text>
       </View>
-      <View style={styles.body}>
+      <View style={styles.panel}>
         <Text style={styles.label}>כתובת IP</Text>
         <TextInput
           accessibilityLabel="כתובת IP"
@@ -60,20 +61,34 @@ export function ConnectScreen({ status, onConnect }: Props) {
           keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'phone-pad'}
           autoCorrect={false}
         />
-        <Pressable accessibilityRole="button" accessibilityLabel="התחבר" style={styles.button} onPress={connect}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="התחבר"
+          style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+          onPress={connect}
+        >
           <Text style={styles.buttonText}>התחבר</Text>
         </Pressable>
         <Text style={styles.message}>{message}</Text>
+        <Text style={styles.help}>הטלפון והזרוע צריכים להיות על אותה רשת Wi-Fi. הכתובת מופיעה ב-Serial Monitor.</Text>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { padding: 20, gap: 12 },
-  label: { ...hebrew, fontSize: 18, fontWeight: 'bold', color: colors.text },
-  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 14, fontSize: 20, textAlign: 'center', color: colors.text },
-  button: { backgroundColor: colors.blue, borderRadius: 10, padding: 16, alignItems: 'center' },
-  buttonText: { color: colors.white, fontSize: 20, fontWeight: 'bold' },
-  message: { textAlign: 'center', fontSize: 17, color: colors.red },
+  screen: { flex: 1, backgroundColor: colors.shell },
+  nameplate: { paddingHorizontal: 24, paddingTop: 40, paddingBottom: 28 },
+  name: { ...hebrew, fontFamily: fonts.title, fontSize: 76, lineHeight: 80, color: colors.ink },
+  about: { ...hebrew, fontFamily: fonts.body, fontSize: 17, color: colors.ink },
+  panel: { flex: 1, backgroundColor: colors.panel, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, gap: 14 },
+  label: { ...hebrew, fontFamily: fonts.bold, fontSize: 16, color: colors.onPanel },
+  // The address is typed into the pendant's LCD. It stays light enough for the grey placeholder
+  // to read as an example and not as a typed address.
+  input: { backgroundColor: colors.key, borderRadius: 10, borderWidth: 3, borderColor: colors.ink, padding: 14, fontFamily: fonts.body, fontSize: 22, textAlign: 'center', color: colors.ink },
+  button: { backgroundColor: colors.shell, borderRadius: 14, borderBottomWidth: 6, borderColor: colors.shellDark, padding: 14, alignItems: 'center' },
+  buttonPressed: { borderBottomWidth: 2, transform: [{ translateY: 3 }] },
+  buttonText: { fontFamily: fonts.bold, fontSize: 21, color: colors.ink },
+  message: { minHeight: 26, textAlign: 'center', fontFamily: fonts.bold, fontSize: 17, color: colors.errorOnPanel, writingDirection: 'rtl' },
+  help: { ...hebrew, fontFamily: fonts.body, fontSize: 13, lineHeight: 20, color: colors.onPanel },
 });

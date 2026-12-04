@@ -1,12 +1,14 @@
 import { ComponentRef, useEffect, useRef, useState } from 'react';
 import { GestureResponderEvent, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Gauges } from '../components/Gauges';
 import { JogController } from '../jog';
+import { JOINT_NAMES } from '../joints';
 import { Arrow, arrowToJog, Vertical } from '../mapping';
 import { measureInPage } from '../measure';
 import { ArrowRects, contains, PadTracker, Rect } from '../padTouch';
 import { Command } from '../protocol';
 import { Snapshot, Status } from '../robotClient';
-import { colors, shared } from '../theme';
+import { colors, fonts } from '../theme';
 
 type Props = {
   snapshot: Snapshot;
@@ -18,10 +20,9 @@ type Props = {
 const STATUS: Record<Status, { text: string; color: string }> = {
   connected: { text: 'מחובר', color: colors.green },
   connecting: { text: 'מתחבר', color: colors.amber },
-  disconnected: { text: 'מנותק', color: colors.red },
+  disconnected: { text: 'מנותק', color: colors.redDark },
   busy: { text: 'הרובוט תפוס', color: colors.amber },
 };
-const VERTICAL_NAMES: Record<Vertical, string> = { shoulder: 'כתף', elbow: 'מרפק', wristPitch: 'הטיה' };
 const NEXT_VERTICAL: Record<Vertical, Vertical> = { shoulder: 'elbow', elbow: 'wristPitch', wristPitch: 'shoulder' };
 const ARROWS: Record<Arrow, { label: string; symbol: string }> = {
   up: { label: 'למעלה', symbol: '▲' },
@@ -126,24 +127,25 @@ export function ControlScreen({ snapshot, jog, send, onBack }: Props) {
     );
   }
 
-  function clawButton(label: string, value: 'open' | 'close', color: string) {
+  function clawButton(label: string, value: 'open' | 'close') {
     return (
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
         disabled={disabled}
         onPress={() => send({ cmd: 'claw', value })}
-        style={({ pressed }) => [styles.claw, { backgroundColor: color }, pressed && styles.dim, disabled && styles.disabled]}
+        style={({ pressed }) => [styles.claw, pressed && styles.clawPressed, disabled && styles.disabled]}
       >
         <Text style={styles.clawText}>{label}</Text>
       </Pressable>
     );
   }
 
-  function toggleVertical() {
+  // A held arrow must not carry over to the newly selected joint.
+  function selectVertical(next: Vertical) {
     tracker.block();
     hold(null);
-    setVertical((v) => NEXT_VERTICAL[v]);
+    setVertical(next);
   }
 
   function toggleEstop() {
@@ -155,25 +157,24 @@ export function ControlScreen({ snapshot, jog, send, onBack }: Props) {
   }
 
   return (
-    <View style={shared.screen}>
-      <View style={shared.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="חזרה" style={shared.headerSide} onPress={onBack}>
+    <View style={styles.screen}>
+      <View style={styles.header}>
+        <Pressable accessibilityRole="button" accessibilityLabel="חזרה" style={styles.headerSide} onPress={onBack}>
           <Text style={styles.back}>‹</Text>
         </Pressable>
-        <Text style={shared.title}>שליטה ידנית</Text>
-        <View style={shared.headerSide} />
+        <Text style={styles.title}>שליטה ידנית</Text>
+        <View style={styles.headerSide} />
       </View>
 
       <View style={styles.body}>
-        <View style={styles.statusRow}>
-          <View style={[styles.dot, { backgroundColor: STATUS[status].color }]} />
-          <Text style={styles.status}>{STATUS[status].text}</Text>
+        <View style={styles.lcd}>
+          <View style={styles.statusRow}>
+            {estop && <Text style={styles.stopped}>הזרוע עצורה</Text>}
+            <Text style={[styles.status, { color: STATUS[status].color }]}>{STATUS[status].text}</Text>
+            <View style={[styles.dot, { backgroundColor: STATUS[status].color }]} />
+          </View>
+          <Gauges state={state} vertical={vertical} onSelect={selectVertical} />
         </View>
-        <Text style={styles.angles}>
-          {state
-            ? `בסיס ${state.base}  ·  כתף ${state.shoulder}  ·  מרפק ${state.elbow}  ·  הטיה ${state.wristPitch}  ·  סיבוב ${state.wristRoll}  ·  צבת ${state.claw}`
-            : ' '}
-        </Text>
 
         <View
           testID="pad"
@@ -197,25 +198,28 @@ export function ControlScreen({ snapshot, jog, send, onBack }: Props) {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="החלפת מפרק"
-              onPress={toggleVertical}
-              style={({ pressed }) => [styles.key, pressed && styles.pressed]}
+              onPress={() => selectVertical(NEXT_VERTICAL[vertical])}
+              style={({ pressed }) => [styles.selector, pressed && styles.dim]}
             >
-              <Text style={styles.joint}>{VERTICAL_NAMES[vertical]}</Text>
+              <Text style={styles.joint}>{JOINT_NAMES[vertical]}</Text>
               <Text style={styles.hint}>החלפה</Text>
             </Pressable>
             {arrow('right')}
           </View>
           <View style={styles.row}>{arrow('down')}</View>
+          <View style={styles.divider} />
           <View style={styles.row}>
             {arrow('rollLeft')}
-            <Text style={[styles.hint, styles.rollLabel]}>סיבוב כף</Text>
+            <View style={styles.rollLabel}>
+              <Text style={styles.hint}>סיבוב כף</Text>
+            </View>
             {arrow('rollRight')}
           </View>
         </View>
 
         <View style={styles.clawRow}>
-          {clawButton('פתח', 'open', colors.green)}
-          {clawButton('סגור', 'close', colors.red)}
+          {clawButton('פתח', 'open')}
+          {clawButton('סגור', 'close')}
         </View>
 
         <Pressable
@@ -226,9 +230,14 @@ export function ControlScreen({ snapshot, jog, send, onBack }: Props) {
           accessibilityLabel={estop ? 'המשך' : 'עצירת חירום'}
           disabled={!connected}
           onPress={toggleEstop}
-          style={[styles.estop, estop && styles.resume, !connected && styles.disabled]}
+          style={({ pressed }) => [
+            styles.estop,
+            estop && styles.resume,
+            pressed && styles.dim,
+            !connected && styles.disabled,
+          ]}
         >
-          <Text style={styles.clawText}>{estop ? 'המשך' : 'עצירת חירום'}</Text>
+          <Text style={styles.estopText}>{estop ? 'המשך' : 'עצירת\nחירום'}</Text>
         </Pressable>
       </View>
     </View>
@@ -236,26 +245,38 @@ export function ControlScreen({ snapshot, jog, send, onBack }: Props) {
 }
 
 const styles = StyleSheet.create({
-  back: { color: colors.white, fontSize: 34, lineHeight: 38 },
-  body: { flex: 1, padding: 16, gap: 12 },
-  statusRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
-  dot: { width: 12, height: 12, borderRadius: 6 },
-  status: { fontSize: 18, color: colors.text, writingDirection: 'rtl' },
-  angles: { textAlign: 'center', fontSize: 13, color: '#6b7280', writingDirection: 'rtl' },
+  screen: { flex: 1, backgroundColor: colors.shell },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, height: 52 },
+  headerSide: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  title: { flex: 1, textAlign: 'center', fontFamily: fonts.title, fontSize: 38, color: colors.ink },
+  back: { color: colors.ink, fontSize: 36, lineHeight: 40 },
+  body: { flex: 1, paddingHorizontal: 12, paddingBottom: 8, gap: 8 },
+  lcd: { backgroundColor: colors.lcd, borderRadius: 10, borderWidth: 3, borderColor: colors.ink, padding: 6 },
+  statusRow: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 6, paddingHorizontal: 8 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+  status: { fontFamily: fonts.bold, fontSize: 15, writingDirection: 'rtl' },
+  stopped: { flex: 1, fontFamily: fonts.bold, fontSize: 15, color: colors.redDark, writingDirection: 'rtl' },
   // direction: 'ltr' keeps the right arrow on the right, whatever the phone's language.
-  pad: { direction: 'ltr', flex: 1, justifyContent: 'center', gap: 10, backgroundColor: colors.panel, borderRadius: 14 },
-  row: { flexDirection: 'row', justifyContent: 'center', gap: 10 },
-  key: { width: 90, height: 70, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
-  pressed: { backgroundColor: '#dbe8fb' },
+  pad: { direction: 'ltr', flex: 1, justifyContent: 'center', gap: 8, paddingVertical: 10, backgroundColor: colors.panel, borderRadius: 18 },
+  // Rows shrink on short screens so the stop button never leaves the screen.
+  row: { flex: 1, maxHeight: 76, flexDirection: 'row', justifyContent: 'center', gap: 8 },
+  key: { width: 96, borderRadius: 14, backgroundColor: colors.key, borderBottomWidth: 6, borderColor: colors.keyEdge, alignItems: 'center', justifyContent: 'center' },
+  // A pressed key sinks and lights up.
+  pressed: { backgroundColor: colors.shell, borderColor: colors.shellDark, borderBottomWidth: 2, transform: [{ translateY: 3 }] },
+  selector: { width: 96, borderRadius: 14, borderWidth: 2, borderColor: colors.shell, alignItems: 'center', justifyContent: 'center' },
   dim: { opacity: 0.7 },
   disabled: { opacity: 0.35 },
-  symbol: { fontSize: 34, color: colors.blue },
-  joint: { fontSize: 20, fontWeight: 'bold', color: colors.blue },
-  hint: { fontSize: 12, color: '#6b7280' },
-  rollLabel: { width: 90, textAlign: 'center', alignSelf: 'center' },
-  clawRow: { direction: 'ltr', flexDirection: 'row', gap: 12 },
-  claw: { flex: 1, borderRadius: 12, paddingVertical: 22, alignItems: 'center' },
-  clawText: { color: colors.white, fontSize: 22, fontWeight: 'bold' },
-  estop: { backgroundColor: '#991b1b', borderRadius: 12, paddingVertical: 16, alignItems: 'center' },
-  resume: { backgroundColor: colors.accent },
+  symbol: { fontSize: 32, color: colors.ink },
+  joint: { fontFamily: fonts.bold, fontSize: 20, color: colors.shell },
+  hint: { fontFamily: fonts.body, fontSize: 12, color: colors.onPanel },
+  divider: { height: 1, marginHorizontal: 24, backgroundColor: colors.line },
+  rollLabel: { width: 96, alignItems: 'center', justifyContent: 'center' },
+  clawRow: { direction: 'ltr', flexDirection: 'row', gap: 10 },
+  claw: { flex: 1, height: 52, borderRadius: 12, backgroundColor: colors.key, borderBottomWidth: 5, borderColor: colors.keyEdge, alignItems: 'center', justifyContent: 'center' },
+  clawPressed: { backgroundColor: colors.white, borderBottomWidth: 2, transform: [{ translateY: 2 }] },
+  clawText: { fontFamily: fonts.bold, fontSize: 20, color: colors.ink },
+  // A round red mushroom button on yellow, like the emergency stop of a real machine.
+  estop: { alignSelf: 'center', width: 92, height: 92, borderRadius: 46, backgroundColor: colors.red, borderWidth: 7, borderColor: colors.redDark, alignItems: 'center', justifyContent: 'center' },
+  resume: { backgroundColor: colors.panel, borderColor: colors.ink },
+  estopText: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 21, color: colors.white, textAlign: 'center', writingDirection: 'rtl' },
 });

@@ -33,7 +33,7 @@ function createRobot() {
       url = null;
       client.disconnect();
     },
-    // Leaving the foreground stops the arm and frees it for the joystick.
+    // Leaving the foreground stops the arm and frees it for another phone.
     appStateChanged(state: string) {
       if (state !== 'active') {
         jog.cancel();

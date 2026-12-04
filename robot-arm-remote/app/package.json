@@ -3,8 +3,12 @@
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
+    "@expo-google-fonts/ibm-plex-sans-hebrew": "^0.4.1",
+    "@expo-google-fonts/karantina": "^0.4.1",
     "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "~58.1.0",
+    "expo-asset": "~58.0.21",
+    "expo-font": "~58.0.12",
     "expo-status-bar": "~58.0.5",
     "react": "19.3.0",
     "react-dom": "19.3.0",

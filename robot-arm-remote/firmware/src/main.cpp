@@ -61,7 +61,7 @@ void dropOwner() {
   int client = owner;
   owner = NO_OWNER;
   arm.disconnect();
-  Serial.println("App disconnected, joystick control.");
+  Serial.println("App disconnected, arm stopped.");
   webSocket.disconnect(client);
 }
 
@@ -79,7 +79,7 @@ void onWebSocketEvent(uint8_t client, WStype_t type, uint8_t *payload, size_t le
   } else if (type == WStype_DISCONNECTED) {
     owner = NO_OWNER;
     arm.disconnect();
-    Serial.println("App disconnected, joystick control.");
+    Serial.println("App disconnected, arm stopped.");
   } else if (type == WStype_TEXT) {
     arm.touch(millis());
     handleMessage(arm, reinterpret_cast<const char *>(payload), length, millis());
