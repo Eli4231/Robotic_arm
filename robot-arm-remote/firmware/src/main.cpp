@@ -10,7 +10,7 @@
 #include "secrets.h"
 
 // The arm is controlled by the app over WebSocket (port 81). While no app is connected
-// the joystick works:
+// the joystick works, if JOYSTICK_ENABLED (it reaches base, shoulder/elbow and claw, not the wrist):
 //   X axis          turns the base
 //   Y axis          moves the shoulder or the elbow (whichever is active)
 //   short press     opens / closes the claw
@@ -19,6 +19,8 @@
 // The six servos are on PCA9685 channels 0-5. The PCA9685 keeps its outputs when only the ESP32 resets,
 // so the hardware emergency stop is unplugging the servo supply.
 
+// Off: no joystick is wired to this arm, and floating inputs could move it. Set true after wiring one.
+const bool JOYSTICK_ENABLED = false;
 const int SDA_PIN = 21;
 const int SCL_PIN = 22;
 const uint8_t PCA_ADDRESS = 0x40;
@@ -196,7 +198,7 @@ void loop() {
   webSocket.loop();
   if (arm.clientTimedOut(millis())) dropOwner();
   if (!released) {
-    readJoystick();
+    if (JOYSTICK_ENABLED) readJoystick();
     arm.tick(millis());
     if (driverFound) writeServos();
   }
