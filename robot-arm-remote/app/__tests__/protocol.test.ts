@@ -13,11 +13,11 @@ test('toRobotUrl rejects bad input', () => {
 });
 
 test('parseServerMessage', () => {
-  const state = { type: 'state', base: 90, shoulder: 93, elbow: 82, claw: 62, estop: false };
+  const state = { type: 'state', base: 1500, shoulder: 1500, elbow: 1500, wristPitch: 700, wristRoll: 1500, claw: 1870, estop: false };
   expect(parseServerMessage(JSON.stringify(state))).toEqual(state);
   expect(parseServerMessage('{"type":"busy"}')).toEqual({ type: 'busy' });
   expect(parseServerMessage('garbage')).toBeNull();
   expect(parseServerMessage('null')).toBeNull();
-  expect(parseServerMessage(JSON.stringify({ ...state, elbow: undefined }))).toBeNull();
+  expect(parseServerMessage(JSON.stringify({ ...state, wristRoll: undefined }))).toBeNull();
   expect(parseServerMessage(JSON.stringify({ ...state, estop: 'no' }))).toBeNull();
 });

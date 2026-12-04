@@ -54,9 +54,11 @@ test('cancel without a press sends nothing', () => {
 });
 
 test('arrow mapping', () => {
-  for (const vertical of ['shoulder', 'elbow'] as const) {
-    expect(arrowToJog('right', vertical)).toEqual({ joint: 'base', dir: 1 });
-    expect(arrowToJog('left', vertical)).toEqual({ joint: 'base', dir: -1 });
+  for (const vertical of ['shoulder', 'elbow', 'wristPitch'] as const) {
+    expect(arrowToJog('right', vertical)).toEqual({ joint: 'base', dir: -1 });
+    expect(arrowToJog('left', vertical)).toEqual({ joint: 'base', dir: 1 });
+    expect(arrowToJog('rollRight', vertical)).toEqual({ joint: 'wristRoll', dir: 1 });
+    expect(arrowToJog('rollLeft', vertical)).toEqual({ joint: 'wristRoll', dir: -1 });
     expect(arrowToJog('up', vertical)).toEqual({ joint: vertical, dir: 1 });
     expect(arrowToJog('down', vertical)).toEqual({ joint: vertical, dir: -1 });
   }

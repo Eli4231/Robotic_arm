@@ -14,7 +14,7 @@ jest.mock('react-native-safe-area-context', () =>
 jest.mock('../src/measure', () => ({
   measureInPage: (view: any, done: (rect: object) => void) => {
     const positions: Record<string, [number, number]> = {
-      'arrow-up': [100, 0], 'arrow-left': [0, 100], 'arrow-right': [200, 100], 'arrow-down': [100, 200], estop: [100, 600],
+      'arrow-up': [100, 0], 'arrow-left': [0, 100], 'arrow-right': [200, 100], 'arrow-down': [100, 200], 'arrow-rollLeft': [0, 300], 'arrow-rollRight': [200, 300], estop: [100, 600],
     };
     const [x, y] = positions[view.props.testID];
     done({ x, y, width: 90, height: 80 });
@@ -22,7 +22,7 @@ jest.mock('../src/measure', () => ({
 }));
 
 type Finger = { identifier: number; pageX: number; pageY: number };
-const SPOTS = { up: [145, 40], left: [45, 140], right: [245, 140], down: [145, 240], nowhere: [600, 600], estop: [145, 640] };
+const SPOTS = { up: [145, 40], left: [45, 140], right: [245, 140], down: [145, 240], rollLeft: [45, 340], rollRight: [245, 340], nowhere: [600, 600], estop: [145, 640] };
 const finger = (identifier: number, spot: keyof typeof SPOTS): Finger =>
   ({ identifier, pageX: SPOTS[spot][0], pageY: SPOTS[spot][1] });
 
@@ -52,7 +52,7 @@ class FakeSocket {
   close() { this.closed = true; }
 }
 
-const STATE = { type: 'state', base: 90, shoulder: 93, elbow: 82, claw: 62, estop: false };
+const STATE = { type: 'state', base: 1500, shoulder: 1500, elbow: 1500, wristPitch: 700, wristRoll: 1500, claw: 1870, estop: false };
 const JOG = (joint: string, dir: number) => JSON.stringify({ cmd: 'jog', joint, dir });
 const STOP = '{"cmd":"stop"}';
 
@@ -128,11 +128,11 @@ test('holding an arrow jogs and releasing stops', async () => {
   await advance(200);
   await up(f);
   await advance(500);
-  const base = JOG('base', 1);
+  const base = JOG('base', -1);
   expect(commands(last())).toEqual([base, base, base, STOP]);
 });
 
-test('center button switches between shoulder and elbow', async () => {
+test('center button cycles shoulder, elbow, wrist pitch', async () => {
   await connected();
   expect(screen.getByText('כתף')).toBeTruthy();
   await down(finger(1, 'up'));
@@ -141,7 +141,22 @@ test('center button switches between shoulder and elbow', async () => {
   expect(screen.getByText('מרפק')).toBeTruthy();
   await down(finger(2, 'down'));
   await up(finger(2, 'down'));
-  expect(commands(last())).toEqual([JOG('shoulder', 1), STOP, JOG('elbow', -1), STOP]);
+  await fireEvent.press(button('החלפת מפרק'));
+  expect(screen.getByText('הטיה')).toBeTruthy();
+  await down(finger(3, 'up'));
+  await up(finger(3, 'up'));
+  await fireEvent.press(button('החלפת מפרק'));
+  expect(screen.getByText('כתף')).toBeTruthy();
+  expect(commands(last())).toEqual([JOG('shoulder', 1), STOP, JOG('elbow', -1), STOP, JOG('wristPitch', 1), STOP]);
+});
+
+test('roll arrows turn the wrist', async () => {
+  await connected();
+  await down(finger(1, 'rollRight'));
+  await up(finger(1, 'rollRight'));
+  await down(finger(2, 'rollLeft'));
+  await up(finger(2, 'rollLeft'));
+  expect(commands(last())).toEqual([JOG('wristRoll', 1), STOP, JOG('wristRoll', -1), STOP]);
 });
 
 test('claw buttons', async () => {
@@ -160,7 +175,7 @@ test('emergency stop disables movement until resumed', async () => {
   await advance(500);
   await receive({ ...STATE, estop: true });
   expect(commands(last())).toHaveLength(sent);
-  for (const label of ['למעלה', 'למטה', 'ימינה', 'שמאלה', 'פתח', 'סגור']) {
+  for (const label of ['למעלה', 'למטה', 'ימינה', 'שמאלה', 'סיבוב ימינה', 'סיבוב שמאלה', 'פתח', 'סגור']) {
     expect(button(label)).toBeDisabled();
   }
   await fireEvent.press(button('המשך'));
@@ -181,7 +196,7 @@ test('a lost connection does not resume a held arrow', async () => {
   expect(commands(last())).toEqual([]);
   await up(finger(1, 'right'));
   await down(finger(2, 'left'));
-  expect(commands(last())).toEqual([JOG('base', -1)]);
+  expect(commands(last())).toEqual([JOG('base', 1)]);
 });
 
 test('going to the background stops and disconnects, returning reconnects', async () => {
@@ -218,7 +233,7 @@ test('a second arrow takes over, and releasing the first keeps it moving', async
   await up(second);
   await advance(500);
   const upJog = JOG('shoulder', 1);
-  expect(commands(last())).toEqual([JOG('base', 1), upJog, upJog, STOP]);
+  expect(commands(last())).toEqual([JOG('base', -1), upJog, upJog, STOP]);
 });
 
 test('releasing the second arrow returns to the first one still held', async () => {
@@ -228,7 +243,7 @@ test('releasing the second arrow returns to the first one still held', async () 
   await down(first);
   await down(second, first);
   await up(second, first);
-  expect(commands(last())).toEqual([JOG('base', 1), JOG('base', -1), JOG('base', 1)]);
+  expect(commands(last())).toEqual([JOG('base', -1), JOG('base', 1), JOG('base', -1)]);
 });
 
 test('releasing an arrow stops even while a thumb rests elsewhere', async () => {
@@ -239,7 +254,7 @@ test('releasing an arrow stops even while a thumb rests elsewhere', async () => 
   await down(arrow, thumb);
   await up(arrow, thumb);
   await advance(500);
-  expect(commands(last())).toEqual([JOG('base', 1), STOP]);
+  expect(commands(last())).toEqual([JOG('base', -1), STOP]);
 });
 
 test('sliding off an arrow stops', async () => {
@@ -247,7 +262,7 @@ test('sliding off an arrow stops', async () => {
   await down(finger(1, 'right'));
   await move(finger(1, 'nowhere'));
   await advance(500);
-  expect(commands(last())).toEqual([JOG('base', 1), STOP]);
+  expect(commands(last())).toEqual([JOG('base', -1), STOP]);
 });
 
 test('losing the touches to the system stops', async () => {
@@ -255,7 +270,7 @@ test('losing the touches to the system stops', async () => {
   await down(finger(1, 'right'));
   await touch('responderTerminate', [], [finger(1, 'right')]);
   await advance(500);
-  expect(commands(last())).toEqual([JOG('base', 1), STOP]);
+  expect(commands(last())).toEqual([JOG('base', -1), STOP]);
 });
 
 test('a second finger on emergency stop works while an arrow is held', async () => {
@@ -266,7 +281,7 @@ test('a second finger on emergency stop works while an arrow is held', async () 
   await down(stopper, arrow);
   await move(arrow, stopper);
   await advance(500);
-  expect(commands(last())).toEqual([JOG('base', 1), '{"cmd":"estop"}']);
+  expect(commands(last())).toEqual([JOG('base', -1), '{"cmd":"estop"}']);
 });
 
 test('the example address cannot be mistaken for a typed one', async () => {

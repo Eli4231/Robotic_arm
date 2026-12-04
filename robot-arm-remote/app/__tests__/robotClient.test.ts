@@ -13,7 +13,7 @@ class FakeSocket {
   receive(message: object) { this.onmessage?.({ data: JSON.stringify(message) }); }
 }
 
-const STATE = { type: 'state', base: 90, shoulder: 93, elbow: 82, claw: 62, estop: false };
+const STATE = { type: 'state', base: 1500, shoulder: 1500, elbow: 1500, wristPitch: 700, wristRoll: 1500, claw: 1870, estop: false };
 const URL = 'ws://192.168.1.5:81';
 
 function setup() {
@@ -59,10 +59,10 @@ test('snapshot and listeners change only when something changes', () => {
   sockets[0].receive(STATE);
   expect(client.getSnapshot()).toBe(snapshot);
   expect(listener).toHaveBeenCalledTimes(1);
-  sockets[0].receive({ ...STATE, base: 91 });
+  sockets[0].receive({ ...STATE, base: 1510 });
   expect(listener).toHaveBeenCalledTimes(2);
   unsubscribe();
-  sockets[0].receive({ ...STATE, base: 92 });
+  sockets[0].receive({ ...STATE, base: 1520 });
   expect(listener).toHaveBeenCalledTimes(2);
 });
 

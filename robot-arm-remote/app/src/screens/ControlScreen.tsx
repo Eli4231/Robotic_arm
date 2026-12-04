@@ -21,12 +21,15 @@ const STATUS: Record<Status, { text: string; color: string }> = {
   disconnected: { text: 'מנותק', color: colors.red },
   busy: { text: 'הרובוט תפוס', color: colors.amber },
 };
-const VERTICAL_NAMES: Record<Vertical, string> = { shoulder: 'כתף', elbow: 'מרפק' };
+const VERTICAL_NAMES: Record<Vertical, string> = { shoulder: 'כתף', elbow: 'מרפק', wristPitch: 'הטיה' };
+const NEXT_VERTICAL: Record<Vertical, Vertical> = { shoulder: 'elbow', elbow: 'wristPitch', wristPitch: 'shoulder' };
 const ARROWS: Record<Arrow, { label: string; symbol: string }> = {
   up: { label: 'למעלה', symbol: '▲' },
   down: { label: 'למטה', symbol: '▼' },
   left: { label: 'שמאלה', symbol: '◀︎' },
   right: { label: 'ימינה', symbol: '▶︎' },
+  rollLeft: { label: 'סיבוב שמאלה', symbol: '↺' },
+  rollRight: { label: 'סיבוב ימינה', symbol: '↻' },
 };
 
 export function ControlScreen({ snapshot, jog, send, onBack }: Props) {
@@ -140,7 +143,7 @@ export function ControlScreen({ snapshot, jog, send, onBack }: Props) {
   function toggleVertical() {
     tracker.block();
     hold(null);
-    setVertical((v) => (v === 'shoulder' ? 'elbow' : 'shoulder'));
+    setVertical((v) => NEXT_VERTICAL[v]);
   }
 
   function toggleEstop() {
@@ -168,7 +171,7 @@ export function ControlScreen({ snapshot, jog, send, onBack }: Props) {
         </View>
         <Text style={styles.angles}>
           {state
-            ? `בסיס ${state.base}°  ·  כתף ${state.shoulder}°  ·  מרפק ${state.elbow}°  ·  צבת ${state.claw}°`
+            ? `בסיס ${state.base}  ·  כתף ${state.shoulder}  ·  מרפק ${state.elbow}  ·  הטיה ${state.wristPitch}  ·  סיבוב ${state.wristRoll}  ·  צבת ${state.claw}`
             : ' '}
         </Text>
 
@@ -203,6 +206,11 @@ export function ControlScreen({ snapshot, jog, send, onBack }: Props) {
             {arrow('right')}
           </View>
           <View style={styles.row}>{arrow('down')}</View>
+          <View style={styles.row}>
+            {arrow('rollLeft')}
+            <Text style={[styles.hint, styles.rollLabel]}>סיבוב כף</Text>
+            {arrow('rollRight')}
+          </View>
         </View>
 
         <View style={styles.clawRow}>
@@ -237,13 +245,14 @@ const styles = StyleSheet.create({
   // direction: 'ltr' keeps the right arrow on the right, whatever the phone's language.
   pad: { direction: 'ltr', flex: 1, justifyContent: 'center', gap: 10, backgroundColor: colors.panel, borderRadius: 14 },
   row: { flexDirection: 'row', justifyContent: 'center', gap: 10 },
-  key: { width: 90, height: 80, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  key: { width: 90, height: 70, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
   pressed: { backgroundColor: '#dbe8fb' },
   dim: { opacity: 0.7 },
   disabled: { opacity: 0.35 },
   symbol: { fontSize: 34, color: colors.blue },
   joint: { fontSize: 20, fontWeight: 'bold', color: colors.blue },
   hint: { fontSize: 12, color: '#6b7280' },
+  rollLabel: { width: 90, textAlign: 'center', alignSelf: 'center' },
   clawRow: { direction: 'ltr', flexDirection: 'row', gap: 12 },
   claw: { flex: 1, borderRadius: 12, paddingVertical: 22, alignItems: 'center' },
   clawText: { color: colors.white, fontSize: 22, fontWeight: 'bold' },
