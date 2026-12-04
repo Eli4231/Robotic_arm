@@ -6,9 +6,9 @@ static int clampTo(int value, const Limits &limits) {
   return value;
 }
 
-ArmController::ArmController(const ArmConfig &config) : config_(config), clawTarget_(config.clawOpen) {
-  // Every joint starts at 90 (assembly position), kept inside its limits; the claw then opens slowly.
-  for (int i = 0; i < JOINT_COUNT; i++) angle_[i] = clampTo(90, config_.limits[i]);
+ArmController::ArmController(const ArmConfig &config) : config_(config) {
+  for (int i = 0; i < JOINT_COUNT; i++) position_[i] = clampTo(config_.home[i], config_.limits[i]);
+  clawTarget_ = position_[CLAW];
 }
 
 bool ArmController::connect(uint32_t now) {
@@ -79,14 +79,17 @@ void ArmController::tick(uint32_t now) {
     step(BASE, joyX_);
     step(joyYJoint_, joyY_);
   }
-  if (angle_[CLAW] != clawTarget_) step(CLAW, clawTarget_ > angle_[CLAW] ? 1 : -1);
+  if (position_[CLAW] != clawTarget_) step(CLAW, clawTarget_ > position_[CLAW] ? 1 : -1);
 }
 
 void ArmController::halt() {
   jogging_ = false;
-  clawTarget_ = angle_[CLAW];
+  clawTarget_ = position_[CLAW];
 }
 
 void ArmController::step(JointId joint, int dir) {
-  angle_[joint] = clampTo(angle_[joint] + dir, config_.limits[joint]);
+  int next = clampTo(position_[joint] + dir * config_.stepUs, config_.limits[joint]);
+  // The claw stops exactly on its target even if it is not a whole number of steps away.
+  if (joint == CLAW && (clawTarget_ - position_[joint]) * (clawTarget_ - next) < 0) next = clawTarget_;
+  position_[joint] = next;
 }

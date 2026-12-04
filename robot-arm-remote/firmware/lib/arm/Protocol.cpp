@@ -9,6 +9,8 @@ static bool jointFromName(const char *name, JointId &joint) {
   if (is(name, "base")) joint = BASE;
   else if (is(name, "shoulder")) joint = SHOULDER;
   else if (is(name, "elbow")) joint = ELBOW;
+  else if (is(name, "wristPitch")) joint = WRIST_PITCH;
+  else if (is(name, "wristRoll")) joint = WRIST_ROLL;
   else return false;
   return true;
 }
@@ -43,10 +45,12 @@ bool handleMessage(ArmController &arm, const char *data, size_t length, uint32_t
 size_t writeState(const ArmController &arm, char *out, size_t size) {
   JsonDocument doc;
   doc["type"] = "state";
-  doc["base"] = arm.angle(BASE);
-  doc["shoulder"] = arm.angle(SHOULDER);
-  doc["elbow"] = arm.angle(ELBOW);
-  doc["claw"] = arm.angle(CLAW);
+  doc["base"] = arm.position(BASE);
+  doc["shoulder"] = arm.position(SHOULDER);
+  doc["elbow"] = arm.position(ELBOW);
+  doc["wristPitch"] = arm.position(WRIST_PITCH);
+  doc["wristRoll"] = arm.position(WRIST_ROLL);
+  doc["claw"] = arm.position(CLAW);
   doc["estop"] = arm.estopped();
   return serializeJson(doc, out, size);
 }

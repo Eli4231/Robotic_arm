@@ -2,9 +2,10 @@
 #include <stdint.h>
 
 // Movement and safety rules of the arm, without any hardware dependency.
-// All times are millis() values; differences are unsigned so wraparound is harmless.
+// Positions are servo pulse widths in microseconds. All times are millis() values; differences are unsigned so wraparound is harmless.
 
-enum JointId : uint8_t { BASE, SHOULDER, ELBOW, CLAW, JOINT_COUNT };
+// Joint i is on PCA9685 channel i. CLAW stays last: it is the only joint that cannot be jogged.
+enum JointId : uint8_t { BASE, SHOULDER, ELBOW, WRIST_PITCH, WRIST_ROLL, CLAW, JOINT_COUNT };
 
 struct Limits {
   int min;
@@ -13,22 +14,29 @@ struct Limits {
 
 struct ArmConfig {
   Limits limits[JOINT_COUNT];
+  int home[JOINT_COUNT];
   int clawOpen;
   int clawClosed;
+  int stepUs = 10;
   uint32_t stepMs = 50;
   uint32_t jogTimeoutMs = 300;
   uint32_t clientTimeoutMs = 3000;
 
   // Constructor because C++11 can't brace-initialise a struct that has default members.
-  ArmConfig(Limits base, Limits shoulder, Limits elbow, Limits claw, int open, int closed)
-      : limits{base, shoulder, elbow, claw}, clawOpen(open), clawClosed(closed) {}
+  ArmConfig(const Limits (&range)[JOINT_COUNT], const int (&start)[JOINT_COUNT], int open, int closed)
+      : clawOpen(open), clawClosed(closed) {
+    for (int i = 0; i < JOINT_COUNT; i++) {
+      limits[i] = range[i];
+      home[i] = start[i];
+    }
+  }
 };
 
 class ArmController {
  public:
   explicit ArmController(const ArmConfig &config);
 
-  int angle(JointId joint) const { return angle_[joint]; }
+  int position(JointId joint) const { return position_[joint]; }
   bool estopped() const { return estop_; }
   bool appInControl() const { return connected_; }
 
@@ -55,7 +63,7 @@ class ArmController {
   bool joystickActive() const { return !connected_ && !estop_; }
 
   ArmConfig config_;
-  int angle_[JOINT_COUNT];
+  int position_[JOINT_COUNT];
   int clawTarget_;
   bool connected_ = false;
   bool estop_ = false;

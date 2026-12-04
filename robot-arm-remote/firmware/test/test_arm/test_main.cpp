@@ -7,7 +7,11 @@
 #include "Protocol.h"
 
 // Own copy of the starting limits, so calibrating limits.h doesn't change the tests.
-static const ArmConfig CONFIG({25, 105}, {89, 98}, {77, 87}, {62, 87}, 62, 87);
+static const Limits LIMITS[JOINT_COUNT] = {{1000, 2000}, {1480, 1530}, {1000, 1400},
+                                           {600, 900},   {1000, 2000}, {1600, 1900}};
+// The elbow home is outside its limits on purpose.
+static const int HOME[JOINT_COUNT] = {1500, 1500, 1500, 700, 1500, 1750};
+static const ArmConfig CONFIG(LIMITS, HOME, 1600, 1900);
 
 // Calls tick every 10ms over [from, to].
 static void run(ArmController &arm, uint32_t from, uint32_t to) {
@@ -21,14 +25,37 @@ static bool send(ArmController &arm, const char *json, uint32_t now = 0) {
 void setUp() {}
 void tearDown() {}
 
-void test_start_angles() {
+void test_start_position() {
   ArmController arm(CONFIG);
-  TEST_ASSERT_EQUAL(90, arm.angle(BASE));
-  TEST_ASSERT_EQUAL(90, arm.angle(SHOULDER));
-  TEST_ASSERT_EQUAL(87, arm.angle(ELBOW));
-  TEST_ASSERT_EQUAL(87, arm.angle(CLAW));
-  for (uint32_t i = 1; i <= 25; i++) arm.tick(i * 50);
-  TEST_ASSERT_EQUAL(62, arm.angle(CLAW));
+  TEST_ASSERT_EQUAL(1500, arm.position(BASE));
+  TEST_ASSERT_EQUAL(1400, arm.position(ELBOW));
+  TEST_ASSERT_EQUAL(700, arm.position(WRIST_PITCH));
+  TEST_ASSERT_EQUAL(1500, arm.position(WRIST_ROLL));
+  TEST_ASSERT_EQUAL(1750, arm.position(CLAW));
+  run(arm, 0, 1000);
+  TEST_ASSERT_EQUAL(1750, arm.position(CLAW));  // nothing moves by itself
+}
+
+void test_claw_stops_on_target() {
+  ArmController arm(ArmConfig(LIMITS, HOME, 1605, 1895));
+  arm.claw(true);
+  run(arm, 0, 2000);
+  TEST_ASSERT_EQUAL(1605, arm.position(CLAW));
+  arm.claw(false);
+  run(arm, 2010, 5000);
+  TEST_ASSERT_EQUAL(1895, arm.position(CLAW));
+}
+
+void test_wrist_joints() {
+  ArmController arm(CONFIG);
+  arm.connect(0);
+  TEST_ASSERT_TRUE(send(arm, "{\"cmd\":\"jog\",\"joint\":\"wristPitch\",\"dir\":1}"));
+  arm.tick(50);
+  TEST_ASSERT_EQUAL(710, arm.position(WRIST_PITCH));
+  TEST_ASSERT_TRUE(send(arm, "{\"cmd\":\"jog\",\"joint\":\"wristRoll\",\"dir\":-1}", 50));
+  arm.tick(100);
+  TEST_ASSERT_EQUAL(1490, arm.position(WRIST_ROLL));
+  TEST_ASSERT_EQUAL(710, arm.position(WRIST_PITCH));
 }
 
 void test_one_step_per_50ms() {
@@ -36,13 +63,13 @@ void test_one_step_per_50ms() {
   arm.connect(0);
   arm.jog(BASE, 1, 0);
   arm.tick(49);
-  TEST_ASSERT_EQUAL(90, arm.angle(BASE));
+  TEST_ASSERT_EQUAL(1500, arm.position(BASE));
   arm.tick(50);
-  TEST_ASSERT_EQUAL(91, arm.angle(BASE));
+  TEST_ASSERT_EQUAL(1510, arm.position(BASE));
   arm.tick(99);
-  TEST_ASSERT_EQUAL(91, arm.angle(BASE));
+  TEST_ASSERT_EQUAL(1510, arm.position(BASE));
   arm.tick(100);
-  TEST_ASSERT_EQUAL(92, arm.angle(BASE));
+  TEST_ASSERT_EQUAL(1520, arm.position(BASE));
 }
 
 void test_deadman() {
@@ -50,10 +77,10 @@ void test_deadman() {
   arm.connect(0);
   arm.jog(BASE, 1, 0);
   run(arm, 0, 300);
-  int at300 = arm.angle(BASE);
-  TEST_ASSERT_TRUE(at300 > 90 && at300 <= 96);
+  int at300 = arm.position(BASE);
+  TEST_ASSERT_TRUE(at300 > 1500 && at300 <= 1560);
   run(arm, 310, 1000);
-  TEST_ASSERT_EQUAL(at300, arm.angle(BASE));
+  TEST_ASSERT_EQUAL(at300, arm.position(BASE));
 }
 
 void test_deadman_after_stall() {
@@ -61,7 +88,7 @@ void test_deadman_after_stall() {
   arm.connect(0);
   arm.jog(BASE, 1, 0);
   arm.tick(5000);
-  TEST_ASSERT_EQUAL(90, arm.angle(BASE));
+  TEST_ASSERT_EQUAL(1500, arm.position(BASE));
 }
 
 void test_millis_wraparound() {
@@ -70,10 +97,10 @@ void test_millis_wraparound() {
   arm.connect(start);
   arm.jog(BASE, 1, start);
   for (uint32_t dt = 0; dt <= 300; dt += 10) arm.tick(start + dt);
-  int moved = arm.angle(BASE);
-  TEST_ASSERT_TRUE(moved > 90 && moved <= 97);
+  int moved = arm.position(BASE);
+  TEST_ASSERT_TRUE(moved > 1500 && moved <= 1570);
   for (uint32_t dt = 310; dt <= 1000; dt += 10) arm.tick(start + dt);
-  TEST_ASSERT_EQUAL(moved, arm.angle(BASE));
+  TEST_ASSERT_EQUAL(moved, arm.position(BASE));
 }
 
 void test_limits() {
@@ -83,12 +110,12 @@ void test_limits() {
     arm.jog(SHOULDER, 1, t);
     arm.tick(t);
   }
-  TEST_ASSERT_EQUAL(98, arm.angle(SHOULDER));
+  TEST_ASSERT_EQUAL(1530, arm.position(SHOULDER));
   for (uint32_t t = 1010; t <= 2000; t += 10) {
     arm.jog(SHOULDER, -1, t);
     arm.tick(t);
   }
-  TEST_ASSERT_EQUAL(89, arm.angle(SHOULDER));
+  TEST_ASSERT_EQUAL(1480, arm.position(SHOULDER));
 }
 
 void test_estop() {
@@ -98,8 +125,8 @@ void test_estop() {
   arm.jog(BASE, 1, 0);
   run(arm, 0, 200);
   arm.estop();
-  int base = arm.angle(BASE);
-  int claw = arm.angle(CLAW);
+  int base = arm.position(BASE);
+  int claw = arm.position(CLAW);
   TEST_ASSERT_TRUE(arm.estopped());
   TEST_ASSERT_FALSE(arm.jog(BASE, 1, 210));
   TEST_ASSERT_FALSE(arm.claw(false));
@@ -107,12 +134,12 @@ void test_estop() {
   arm.disconnect();
   TEST_ASSERT_TRUE(arm.estopped());
   run(arm, 610, 900);
-  TEST_ASSERT_EQUAL(base, arm.angle(BASE));
-  TEST_ASSERT_EQUAL(claw, arm.angle(CLAW));
+  TEST_ASSERT_EQUAL(base, arm.position(BASE));
+  TEST_ASSERT_EQUAL(claw, arm.position(CLAW));
   arm.resume();
   TEST_ASSERT_FALSE(arm.estopped());
   run(arm, 910, 1200);
-  TEST_ASSERT_EQUAL(claw, arm.angle(CLAW));
+  TEST_ASSERT_EQUAL(claw, arm.position(CLAW));
 }
 
 void test_single_owner() {
@@ -131,10 +158,10 @@ void test_disconnect_halts_claw() {
   arm.claw(true);
   run(arm, 0, 300);
   arm.disconnect();
-  int claw = arm.angle(CLAW);
-  TEST_ASSERT_TRUE(claw < 87 && claw > 62);
+  int claw = arm.position(CLAW);
+  TEST_ASSERT_TRUE(claw < 1750 && claw > 1600);
   run(arm, 310, 2000);
-  TEST_ASSERT_EQUAL(claw, arm.angle(CLAW));
+  TEST_ASSERT_EQUAL(claw, arm.position(CLAW));
 }
 
 void test_client_timeout() {
@@ -152,23 +179,23 @@ void test_joystick_arbitration() {
   ArmController arm(CONFIG);
   arm.setJoystick(1, 1);
   arm.tick(50);
-  TEST_ASSERT_EQUAL(91, arm.angle(BASE));
-  TEST_ASSERT_EQUAL(91, arm.angle(SHOULDER));
+  TEST_ASSERT_EQUAL(1510, arm.position(BASE));
+  TEST_ASSERT_EQUAL(1510, arm.position(SHOULDER));
   arm.joystickLongPress();
   arm.setJoystick(0, -1);
   arm.tick(100);
-  TEST_ASSERT_EQUAL(91, arm.angle(SHOULDER));
-  TEST_ASSERT_EQUAL(86, arm.angle(ELBOW));
-  arm.joystickShortPress();  // claw target starts at open, so a press closes it
+  TEST_ASSERT_EQUAL(1510, arm.position(SHOULDER));
+  TEST_ASSERT_EQUAL(1390, arm.position(ELBOW));
+  arm.joystickShortPress();  // claw starts between open and closed, so a press opens it
   arm.setJoystick(1, 0);
   arm.connect(100);
   arm.tick(150);
-  TEST_ASSERT_EQUAL(91, arm.angle(BASE));
+  TEST_ASSERT_EQUAL(1510, arm.position(BASE));
   arm.disconnect();
   arm.estop();
   arm.joystickShortPress();
   arm.tick(200);
-  TEST_ASSERT_EQUAL(91, arm.angle(BASE));
+  TEST_ASSERT_EQUAL(1510, arm.position(BASE));
 }
 
 void test_protocol_valid() {
@@ -177,14 +204,14 @@ void test_protocol_valid() {
   TEST_ASSERT_TRUE(send(arm, "{\"cmd\":\"ping\"}"));
   TEST_ASSERT_TRUE(send(arm, "{\"cmd\":\"jog\",\"joint\":\"base\",\"dir\":-1}"));
   arm.tick(50);
-  TEST_ASSERT_EQUAL(89, arm.angle(BASE));
+  TEST_ASSERT_EQUAL(1490, arm.position(BASE));
   TEST_ASSERT_TRUE(send(arm, "{\"cmd\":\"stop\"}"));
   arm.tick(100);
-  TEST_ASSERT_EQUAL(89, arm.angle(BASE));
+  TEST_ASSERT_EQUAL(1490, arm.position(BASE));
   TEST_ASSERT_TRUE(send(arm, "{\"cmd\":\"claw\",\"value\":\"close\"}"));
-  int claw = arm.angle(CLAW);
+  int claw = arm.position(CLAW);
   arm.tick(150);
-  TEST_ASSERT_EQUAL(claw + 1, arm.angle(CLAW));
+  TEST_ASSERT_EQUAL(claw + 10, arm.position(CLAW));
   TEST_ASSERT_TRUE(send(arm, "{\"cmd\":\"estop\"}"));
   TEST_ASSERT_TRUE(arm.estopped());
   TEST_ASSERT_TRUE(send(arm, "{\"cmd\":\"resume\"}"));
@@ -205,20 +232,22 @@ void test_protocol_invalid() {
   };
   for (const char *message : bad) TEST_ASSERT_FALSE_MESSAGE(send(arm, message), message);
   arm.tick(50);
-  TEST_ASSERT_EQUAL(90, arm.angle(BASE));
+  TEST_ASSERT_EQUAL(1500, arm.position(BASE));
 }
 
 void test_write_state() {
   ArmController arm(CONFIG);
-  char out[128];
+  char out[256];
   size_t length = writeState(arm, out, sizeof(out));
   JsonDocument doc;
   TEST_ASSERT_FALSE(deserializeJson(doc, out, length));
   TEST_ASSERT_EQUAL_STRING("state", doc["type"]);
-  TEST_ASSERT_EQUAL(90, doc["base"].as<int>());
-  TEST_ASSERT_EQUAL(90, doc["shoulder"].as<int>());
-  TEST_ASSERT_EQUAL(87, doc["elbow"].as<int>());
-  TEST_ASSERT_EQUAL(87, doc["claw"].as<int>());
+  TEST_ASSERT_EQUAL(1500, doc["base"].as<int>());
+  TEST_ASSERT_EQUAL(1500, doc["shoulder"].as<int>());
+  TEST_ASSERT_EQUAL(1400, doc["elbow"].as<int>());
+  TEST_ASSERT_EQUAL(700, doc["wristPitch"].as<int>());
+  TEST_ASSERT_EQUAL(1500, doc["wristRoll"].as<int>());
+  TEST_ASSERT_EQUAL(1750, doc["claw"].as<int>());
   TEST_ASSERT_TRUE(doc["estop"].is<bool>());
   TEST_ASSERT_FALSE(doc["estop"].as<bool>());
 }
@@ -226,7 +255,9 @@ void test_write_state() {
 void setup() {
   delay(2000);
   UNITY_BEGIN();
-  RUN_TEST(test_start_angles);
+  RUN_TEST(test_start_position);
+  RUN_TEST(test_claw_stops_on_target);
+  RUN_TEST(test_wrist_joints);
   RUN_TEST(test_one_step_per_50ms);
   RUN_TEST(test_deadman);
   RUN_TEST(test_deadman_after_stall);

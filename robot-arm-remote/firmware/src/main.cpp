@@ -1,7 +1,8 @@
 #include <Arduino.h>
-#include <ESP32Servo.h>
+#include <Adafruit_PWMServoDriver.h>
 #include <WebSocketsServer.h>
 #include <WiFi.h>
+#include <Wire.h>
 
 #include "ArmController.h"
 #include "Protocol.h"
@@ -15,8 +16,13 @@
 //   short press     opens / closes the claw
 //   long press      switches Y between shoulder and elbow
 // Pressing x in the Serial Monitor releases every servo (emergency); press EN/RST to start again.
+// The six servos are on PCA9685 channels 0-5. The PCA9685 keeps its outputs when only the ESP32 resets,
+// so the hardware emergency stop is unplugging the servo supply.
 
-const int SERVO_PINS[JOINT_COUNT] = {16, 17, 18, 5};  // base, shoulder, elbow, claw
+const int SDA_PIN = 21;
+const int SCL_PIN = 22;
+const uint8_t PCA_ADDRESS = 0x40;
+const int SERVO_START_MS = 400;  // joints start one at a time, so the supply isn't hit by all six
 const int JOY_X_PIN = 34;                             // VRx, ADC1 input only (works with WiFi on)
 const int JOY_Y_PIN = 35;                             // VRy, ADC1 input only
 const int JOY_SW_PIN = 32;                            // button, LOW when pressed
@@ -28,7 +34,8 @@ const int NO_OWNER = -1;
 
 ArmController arm(ARM_CONFIG);
 WebSocketsServer webSocket(81);
-Servo servos[JOINT_COUNT];
+Adafruit_PWMServoDriver pwm;
+bool driverFound = false;
 int written[JOINT_COUNT];
 int owner = NO_OWNER;  // client number of the app in control
 int centerX;
@@ -78,7 +85,9 @@ void onWebSocketEvent(uint8_t client, WStype_t type, uint8_t *payload, size_t le
 }
 
 void releaseAll() {
-  for (Servo &servo : servos) servo.detach();
+  if (driverFound) {
+    for (uint8_t ch = 0; ch < 16; ch++) pwm.setPWM(ch, 0, 4096);  // 4096 = full off
+  }
   released = true;
   Serial.println("All servos released. Press EN/RST to start again.");
 }
@@ -110,10 +119,10 @@ void readJoystick() {
 
 void writeServos() {
   for (int i = 0; i < JOINT_COUNT; i++) {
-    int angle = arm.angle(static_cast<JointId>(i));
-    if (angle != written[i]) {
-      servos[i].write(angle);
-      written[i] = angle;
+    int position = arm.position(static_cast<JointId>(i));
+    if (position != written[i]) {
+      pwm.writeMicroseconds(i, position);
+      written[i] = position;
     }
   }
 }
@@ -134,7 +143,7 @@ void sendState() {
   static unsigned long lastState = 0;
   if (owner == NO_OWNER || millis() - lastState < STATE_MS) return;
   lastState = millis();
-  char message[128];
+  char message[256];
   size_t length = writeState(arm, message, sizeof(message));
   webSocket.sendTXT(owner, message, length);
 }
@@ -152,11 +161,21 @@ void setup() {
   Serial.printf("\nJoystick center: X=%d (%s)  Y=%d (%s)\n", centerX, xOk ? "OK" : "BAD - disabled", centerY,
                 yOk ? "OK" : "BAD - disabled");
 
-  for (int i = 0; i < JOINT_COUNT; i++) {
-    written[i] = arm.angle(static_cast<JointId>(i));
-    servos[i].setPeriodHertz(50);
-    servos[i].attach(SERVO_PINS[i], 500, 2400);
-    servos[i].write(written[i]);
+  // Same initialisation as calibration/: the measured pulse widths depend on it.
+  Wire.begin(SDA_PIN, SCL_PIN);
+  Wire.beginTransmission(PCA_ADDRESS);
+  driverFound = Wire.endTransmission() == 0;
+  if (driverFound) {
+    pwm.begin();
+    pwm.setOscillatorFrequency(27000000);
+    pwm.setPWMFreq(50);
+    for (int i = 0; i < JOINT_COUNT; i++) {
+      written[i] = arm.position(static_cast<JointId>(i));
+      pwm.writeMicroseconds(i, written[i]);
+      delay(SERVO_START_MS);
+    }
+  } else {
+    Serial.println("PCA9685 NOT found at 0x40: no servo will move. Check wiring and press EN.");
   }
 
   WiFi.mode(WIFI_STA);
@@ -179,7 +198,7 @@ void loop() {
   if (!released) {
     readJoystick();
     arm.tick(millis());
-    writeServos();
+    if (driverFound) writeServos();
   }
   sendState();
 }
