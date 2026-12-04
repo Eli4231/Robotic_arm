@@ -12,7 +12,7 @@
 const char *const NAMES[] = {"base", "shoulder", "elbow", "wrist pitch", "wrist roll", "claw"};
 const int JOINTS = 6;  // joint i is on channel i
 const int START_US = 1500;
-const int MIN_US = 600;
+const int MIN_US[] = {600, 600, 600, 500, 600, 600};  // wrist pitch had room below 600
 const int MAX_US = 2500;
 const int STEP_US = 10;
 
@@ -36,7 +36,7 @@ void printSelected() {
 }
 
 void writeSelected(int us) {
-  pulseUs[selected] = constrain(us, MIN_US, MAX_US);
+  pulseUs[selected] = constrain(us, MIN_US[selected], MAX_US);
   active[selected] = true;
   pwm.writeMicroseconds(selected, pulseUs[selected]);
   printSelected();
