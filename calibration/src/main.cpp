@@ -1,5 +1,5 @@
 // Base servo test: one servo on PCA9685 channel 0, driven from the Serial Monitor.
-//   s      start: send 1500 us (the servo JUMPS to its middle from wherever it is)
+//   s      go to 1500 us. While OFF the servo JUMPS there; while on it returns slowly
 //   a / d  move 10 us down / up
 //   any other key (including space) turns the signal off
 // Resetting the ESP32 does not power-cycle the PCA9685, so the emergency stop is unplugging the supply.
@@ -9,8 +9,8 @@
 
 const uint8_t BASE_CHANNEL = 0;
 const int START_US = 1500;
-const int MIN_US = 1000;  // deliberately narrow until the real range is measured
-const int MAX_US = 2000;
+const int MIN_US = 600;  // widened: the base still had room at 1000 and 2000
+const int MAX_US = 2400;
 const int STEP_US = 10;
 
 Adafruit_PWMServoDriver pwm;  // address 0x40
@@ -50,9 +50,17 @@ void loop() {
   int c = Serial.read();
   if (c == '\r' || c == '\n') return;
   if (c == 's') {
-    pulseUs = START_US;
-    active = true;
-    apply();
+    // Any key sent while returning stops the ramp and is then handled normally.
+    while (active && pulseUs != START_US && !Serial.available()) {
+      pulseUs += constrain(START_US - pulseUs, -STEP_US, STEP_US);
+      apply();
+      delay(50);
+    }
+    if (!Serial.available()) {
+      pulseUs = START_US;
+      active = true;
+      apply();
+    }
   } else if (active && (c == 'a' || c == 'd')) {
     pulseUs = constrain(pulseUs + (c == 'd' ? STEP_US : -STEP_US), MIN_US, MAX_US);
     apply();
