@@ -1,11 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 import { isFresh } from '../server/guide';
-import { actionText, reasonText } from '../server/text';
+import { actionText, reasonText, RESULTS } from '../server/text';
 import { colors } from '../theme';
 import { MachineView } from '../useMachine';
 import { Body, Card, Title } from './ui';
-
-const RESULTS = { RUNNING: '', SUCCEEDED: 'הסתיימה', STOPPED: 'נעצרה', FAILED: 'נכשלה' };
 
 // The running task, or how the last one ended.
 export function RunProgress({ view }: { view: MachineView }) {

@@ -8,6 +8,7 @@ import { colors, fonts, hebrew } from '../theme';
 import { MachineApi, MachineView } from '../useMachine';
 import { ControlScreen } from './ControlScreen';
 import { EditorScreen } from './EditorScreen';
+import { HistoryScreen } from './HistoryScreen';
 import { TasksScreen } from './TasksScreen';
 
 type Props = {
@@ -18,9 +19,9 @@ type Props = {
   onLogout: () => void;
 };
 
-type Tab = 'manual' | 'tasks';
+type Tab = 'manual' | 'tasks' | 'history';
 // In the order they are read, from the right.
-const TABS: [Tab, string][] = [['manual', 'ידני'], ['tasks', 'משימות']];
+const TABS: [Tab, string][] = [['manual', 'ידני'], ['tasks', 'משימות'], ['history', 'היסטוריה']];
 
 export function MainScreen({ view, api, draft, setDraft, onLogout }: Props) {
   const stopView = useRef<ComponentRef<typeof View>>(null);
@@ -61,6 +62,7 @@ export function MainScreen({ view, api, draft, setDraft, onLogout }: Props) {
           <TeachPanel view={view} draft={draft} onChange={setDraft} onBack={() => setTab('tasks')} />
         )}
         {tab === 'manual' && <ControlScreen view={view} api={api} stopView={stopView} canStop={canStop} />}
+        {tab === 'history' && <HistoryScreen view={view} api={api} />}
         {tab === 'tasks' && !draft && (
           <TasksScreen view={view} api={api} onEdit={(task) => setDraft(newDraft(task))} />
         )}
