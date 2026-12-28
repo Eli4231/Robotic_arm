@@ -11,7 +11,7 @@
     "mock": "node --env-file=.env mock/controller.ts",
     "test": "node --disable-warning=ExperimentalWarning --test \"test/**/*.test.ts\"",
     "test:firmware": "node ../firmware/sim/build.mjs --test && node ../firmware/sim/build.mjs --acceptance",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.app-test.json"
   },
   "dependencies": {
     "ws": "^8.23.4",

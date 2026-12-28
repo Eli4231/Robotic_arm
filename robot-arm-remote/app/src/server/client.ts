@@ -1,4 +1,4 @@
-import { Code, JogMessage, Machine, Reply, Request } from './protocol';
+import type { Code, JogMessage, Machine, Reply, Request } from './protocol';
 
 export type Status = 'connected' | 'connecting' | 'disconnected';
 // Why the client gave up. Only the operator can start it again.
@@ -20,6 +20,8 @@ const session = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2
 let counter = 0;
 export const newId = () => `${session}-${++counter}`;
 
+// Also run by server/test/app.test.ts directly in Node, which only removes the types: no `import`
+// of values here and no TypeScript syntax that needs compiling.
 // Keeps one logged-in connection to the task server, retrying until disconnect() is called.
 export class ServerClient {
   onJogRefused?: (code: Code) => void;
@@ -32,7 +34,11 @@ export class ServerClient {
   private watchdog?: ReturnType<typeof setTimeout>;
   private retry?: ReturnType<typeof setTimeout>;
 
-  constructor(private createSocket: (url: string) => SocketLike = (url) => new WebSocket(url)) {}
+  private createSocket: (url: string) => SocketLike;
+
+  constructor(createSocket: (url: string) => SocketLike = (url) => new WebSocket(url)) {
+    this.createSocket = createSocket;
+  }
 
   connect(login: Login): void {
     this.disconnect();

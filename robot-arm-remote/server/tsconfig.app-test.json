@@ -1,0 +1,7 @@
+{
+  // test/app.test.ts imports the app's client, which belongs to a package without "type": "module".
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "verbatimModuleSyntax": false },
+  "include": ["test/app.test.ts"],
+  "exclude": []
+}
