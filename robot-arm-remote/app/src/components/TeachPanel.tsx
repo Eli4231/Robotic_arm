@@ -51,14 +51,15 @@ export function TeachPanel({ view, draft, onChange, onBack }: Props) {
         {target?.type !== 'move' && (
           <Button
             style={styles.grow}
-            label={target ? 'עדכון רוחב הצבת' : 'שמור סגירת צבת'}
+            label={target ? 'עדכון רוחב הצבת' : 'שמור צבת'}
+            accessibilityLabel={target ? 'עדכון רוחב הצבת' : 'שמור סגירת צבת'}
             disabled={disabled}
             onPress={() => teach(teachClaw)}
           />
         )}
-        <Button kind="plain" label="חזרה לעריכה" onPress={onBack} />
+        <Button kind="plain" label="לעריכה" accessibilityLabel="חזרה לעריכה" onPress={onBack} />
       </View>
-      <Body>{`${draft.name || 'משימה חדשה'}: ${countText(draft.actions)}${settled ? '' : '. אפשר לשמור כשהזרוע עומדת'}`}</Body>
+      <Body numberOfLines={1}>{`${draft.name || 'משימה חדשה'}: ${countText(draft.actions)}${settled ? '' : ' · שומרים כשהזרוע עומדת'}`}</Body>
     </Card>
   );
 }

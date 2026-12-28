@@ -61,7 +61,7 @@ export function MainScreen({ view, api, draft, setDraft, onLogout }: Props) {
         {tab === 'manual' && draft && (
           <TeachPanel view={view} draft={draft} onChange={setDraft} onBack={() => setTab('tasks')} />
         )}
-        {tab === 'manual' && <ControlScreen view={view} api={api} stopView={stopView} canStop={canStop} />}
+        {tab === 'manual' && <ControlScreen view={view} api={api} stopView={stopView} canStop={canStop} teaching={draft !== null} />}
         {tab === 'history' && <HistoryScreen view={view} api={api} />}
         {tab === 'tasks' && !draft && (
           <TasksScreen view={view} api={api} onEdit={(task) => setDraft(newDraft(task))} />

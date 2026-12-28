@@ -1,5 +1,5 @@
 import { ComponentRef, RefObject, useEffect, useRef, useState } from 'react';
-import { GestureResponderEvent, Pressable, StyleSheet, Text, View } from 'react-native';
+import { GestureResponderEvent, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Gauges } from '../components/Gauges';
 import { NextStep } from '../components/NextStep';
 import { JOINT_NAMES } from '../joints';
@@ -15,7 +15,11 @@ type Props = {
   api: MachineApi;
   stopView: RefObject<ComponentRef<typeof View> | null>; // the stop button, outside this screen
   canStop: boolean;
+  teaching: boolean; // the teach panel is above and takes some of the height
 };
+
+// Below this the arrows are too small to hold while teaching, so the gauges make room for them.
+const SHORT_SCREEN = 760;
 
 const NEXT_VERTICAL: Record<Vertical, Vertical> = { shoulder: 'elbow', elbow: 'wristPitch', wristPitch: 'shoulder' };
 const ARROWS: Record<Arrow, { label: string; symbol: string }> = {
@@ -29,9 +33,11 @@ const ARROWS: Record<Arrow, { label: string; symbol: string }> = {
   clawClose: { label: 'סגור', symbol: 'סגור' },
 };
 
-export function ControlScreen({ view, api, stopView, canStop }: Props) {
+export function ControlScreen({ view, api, stopView, canStop, teaching }: Props) {
   const { jog } = api;
   const [vertical, setVertical] = useState<Vertical>('shoulder');
+  const { height } = useWindowDimensions();
+  const showGauges = !teaching || height >= SHORT_SCREEN;
   const step = nextStep(view, view.username, 'MANUAL');
   const disabled = step !== null;
 
@@ -134,9 +140,11 @@ export function ControlScreen({ view, api, stopView, canStop }: Props) {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.lcd, !isFresh(view) && styles.disabled]}>
-        <Gauges position={view.machine?.positionKnown ? view.machine.position : null} vertical={vertical} onSelect={selectVertical} />
-      </View>
+      {showGauges && (
+        <View style={[styles.lcd, !isFresh(view) && styles.disabled]}>
+          <Gauges position={view.machine?.positionKnown ? view.machine.position : null} vertical={vertical} onSelect={selectVertical} />
+        </View>
+      )}
 
       {/* One touch responder for every hold-to-move key, claw included. */}
       <View

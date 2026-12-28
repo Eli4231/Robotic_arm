@@ -146,3 +146,19 @@ test('leaving asks before dropping changes, and a lost session keeps them', asyn
   await press('לצאת בלי לשמור');
   expect(button('משימה חדשה')).toBeTruthy();
 });
+
+test('on a short phone the gauges make room for the arrows while teaching', async () => {
+  const size = jest.spyOn(require('react-native'), 'useWindowDimensions');
+  size.mockReturnValue({ width: 360, height: 640, scale: 2, fontScale: 1 });
+  await openTasks({}, []);
+  await press('ידני');
+  expect(screen.getByTestId('gauge-base')).toBeTruthy();
+  await press('משימות');
+  await press('משימה חדשה');
+  await press('הוספה מהזרוע');
+  expect(screen.queryByTestId('gauge-base')).toBeNull();
+  size.mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
+  await machine();
+  expect(screen.getByTestId('gauge-base')).toBeTruthy();
+  size.mockRestore();
+});

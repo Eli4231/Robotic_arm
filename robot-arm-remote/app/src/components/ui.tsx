@@ -37,8 +37,8 @@ export function Title({ children, style }: { children: ReactNode; style?: StyleP
   return <Text style={[styles.title, style]}>{children}</Text>;
 }
 
-export function Body({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
-  return <Text style={[styles.body, style]}>{children}</Text>;
+export function Body({ children, style, numberOfLines }: { children: ReactNode; style?: StyleProp<TextStyle>; numberOfLines?: number }) {
+  return <Text numberOfLines={numberOfLines} style={[styles.body, style]}>{children}</Text>;
 }
 
 const styles = StyleSheet.create({
