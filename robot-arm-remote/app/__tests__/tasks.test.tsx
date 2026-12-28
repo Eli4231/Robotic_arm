@@ -98,3 +98,8 @@ test('an unreadable list says so and can be read again', async () => {
   expect(screen.getByText('המשימה פגומה ואי אפשר להפעיל אותה')).toBeTruthy();
   expect(button('הפעלה')).toBeDisabled();
 });
+
+test('a single action is counted in the singular', async () => {
+  await openTasks({}, [{ ...TASK, actions: TASK.actions.slice(0, 1) }]);
+  expect(screen.getByText('פעולה אחת')).toBeTruthy();
+});

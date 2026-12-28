@@ -55,6 +55,8 @@ export function replyText(reply: Reply): string {
   return reply.actionIndex ? `${text}: פעולה ${reply.actionIndex}` : text;
 }
 
+export const countText = (actions: unknown[]) => (actions.length === 1 ? 'פעולה אחת' : `${actions.length} פעולות`);
+
 export function actionText(action: Action): string {
   switch (action.type) {
     case 'move': return `תנועה אל ${action.name}`;

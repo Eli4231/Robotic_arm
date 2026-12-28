@@ -5,7 +5,7 @@ import { RunProgress } from '../components/RunProgress';
 import { Body, Button, Card, Title } from '../components/ui';
 import { nextStep } from '../server/guide';
 import { Task } from '../server/protocol';
-import { actionText, replyText } from '../server/text';
+import { actionText, countText, replyText } from '../server/text';
 import { colors } from '../theme';
 import { MachineApi, MachineView } from '../useMachine';
 
@@ -84,7 +84,7 @@ export function TasksScreen({ view, api, onEdit }: Props) {
       {step && <NextStep step={step} view={view} api={api} />}
       <RunProgress view={view} />
       <View style={styles.buttons}>
-        <Button style={styles.start} label="משימה חדשה" onPress={() => onEdit()} />
+        <Button style={styles.start} kind="dark" label="משימה חדשה" onPress={() => onEdit()} />
         <Button style={styles.grow} kind="plain" label="רענון" disabled={!connected} onPress={load} />
       </View>
       {error && <Card alert><Body>{error}</Body></Card>}
@@ -99,7 +99,7 @@ export function TasksScreen({ view, api, onEdit }: Props) {
             style={styles.name}
           >
             <Title>{task.name}</Title>
-            <Body style={styles.soft}>{task.actions ? `${task.actions.length} פעולות` : 'פגומה'}</Body>
+            <Body style={styles.soft}>{task.actions ? countText(task.actions) : 'פגומה'}</Body>
           </Pressable>
           {task.id === selected && details(task)}
         </Card>

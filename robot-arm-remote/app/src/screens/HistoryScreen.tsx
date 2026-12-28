@@ -52,7 +52,7 @@ export function HistoryScreen({ view, api }: Props) {
     return (
       <View style={styles.screen}>
         <View style={styles.buttons}>
-          <Button style={styles.grow} label="חזרה לרשימה" onPress={() => setRunId(null)} />
+          <Button style={styles.grow} kind="dark" label="חזרה לרשימה" onPress={() => setRunId(null)} />
           {exportButton(`run-${runId}.json`, () => exportRun(api.ask, runId))}
         </View>
         {failure}
@@ -65,8 +65,8 @@ export function HistoryScreen({ view, api }: Props) {
   return (
     <View style={styles.screen}>
       <View style={styles.buttons}>
-        <Button style={styles.grow} kind={showing === 'runs' ? 'main' : 'plain'} label="הרצות" onPress={() => setShowing('runs')} />
-        <Button style={styles.grow} kind={showing === 'events' ? 'main' : 'plain'} label="אירועים" onPress={() => setShowing('events')} />
+        <Button style={styles.grow} kind={showing === 'runs' ? 'dark' : 'plain'} label="הרצות" onPress={() => setShowing('runs')} />
+        <Button style={styles.grow} kind={showing === 'events' ? 'dark' : 'plain'} label="אירועים" onPress={() => setShowing('events')} />
       </View>
       <View style={styles.buttons}>
         <Button style={styles.grow} kind="plain" label="רענון" disabled={!connected} onPress={list.reload} />
@@ -83,7 +83,7 @@ export function HistoryScreen({ view, api }: Props) {
           {[undefined, ...Object.keys(EVENTS)].map((type) => (
             <Button
               key={type ?? ''}
-              kind={type === eventType ? 'main' : 'plain'}
+              kind={type === eventType ? 'dark' : 'plain'}
               label={type ? EVENTS[type] : 'הכול'}
               onPress={() => {
                 setEventType(type);

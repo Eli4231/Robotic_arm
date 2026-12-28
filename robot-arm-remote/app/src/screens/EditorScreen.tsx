@@ -151,7 +151,7 @@ export function EditorScreen({ view, api, draft, onChange, onTeach }: Props) {
         </Card>
       ) : (
         <View style={styles.line}>
-          <Button style={styles.save} label={saving ? 'שומר...' : 'שמירה'} disabled={saving} onPress={() => save(draft)} />
+          <Button style={styles.save} kind="dark" label={saving ? 'שומר...' : 'שמירה'} disabled={saving} onPress={() => save(draft)} />
           <Button style={styles.grow} kind="plain" label="ביטול עריכה" onPress={() => (isChanged(draft) ? setLeaving(true) : onChange(null))} />
         </View>
       )}

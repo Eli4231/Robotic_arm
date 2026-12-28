@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Draft, MAX_ACTIONS, teachClaw, teachPoint } from '../draft';
 import { isFresh } from '../server/guide';
+import { countText } from '../server/text';
 import { MachineView } from '../useMachine';
 import { Body, Button, Card } from './ui';
 
@@ -57,7 +58,7 @@ export function TeachPanel({ view, draft, onChange, onBack }: Props) {
         )}
         <Button kind="plain" label="חזרה לעריכה" onPress={onBack} />
       </View>
-      <Body>{`${draft.name || 'משימה חדשה'}: ${draft.actions.length} פעולות${settled ? '' : '. אפשר לשמור כשהזרוע עומדת'}`}</Body>
+      <Body>{`${draft.name || 'משימה חדשה'}: ${countText(draft.actions)}${settled ? '' : '. אפשר לשמור כשהזרוע עומדת'}`}</Body>
     </Card>
   );
 }

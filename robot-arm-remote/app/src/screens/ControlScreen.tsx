@@ -135,7 +135,7 @@ export function ControlScreen({ view, api, stopView, canStop }: Props) {
   return (
     <View style={styles.screen}>
       <View style={[styles.lcd, !isFresh(view) && styles.disabled]}>
-        <Gauges position={view.machine?.position ?? null} vertical={vertical} onSelect={selectVertical} />
+        <Gauges position={view.machine?.positionKnown ? view.machine.position : null} vertical={vertical} onSelect={selectVertical} />
       </View>
 
       {/* One touch responder for every hold-to-move key, claw included. */}

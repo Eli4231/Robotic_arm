@@ -364,3 +364,10 @@ test('a held arrow stops when the controller goes quiet or control is lost', asy
     await up(finger(1, 'right'));
   }
 });
+
+test('an unknown position is not drawn as if it were known', async () => {
+  await open({ state: 'NEEDS_CONFIRM', confirmId: 'c1', positionKnown: false });
+  expect(screen.queryByTestId('marker-base')).toBeNull();
+  await machine();
+  expect(screen.getByTestId('marker-base')).toBeTruthy();
+});
