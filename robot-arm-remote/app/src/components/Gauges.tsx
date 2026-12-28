@@ -1,11 +1,11 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { fraction, Joint, JOINT_NAMES } from '../joints';
 import { arrowToJog, Vertical } from '../mapping';
-import { RobotState } from '../protocol';
+import { Position } from '../server/protocol';
 import { colors, fonts, hebrew } from '../theme';
 
 type Props = {
-  state: RobotState | null;
+  position: Position | null;
   vertical: Vertical;
   onSelect: (vertical: Vertical) => void;
 };
@@ -21,11 +21,11 @@ const isVertical = (joint: Joint): joint is Vertical =>
 
 // One gauge per joint: where it is inside its calibrated range. Tapping the gauge of a joint
 // that the up/down arrows can drive selects it.
-export function Gauges({ state, vertical, onSelect }: Props) {
+export function Gauges({ position, vertical, onSelect }: Props) {
   // A gauge is mirrored when its right arrow lowers the pulse, so the marker follows the arrow.
   // This is read from the arrow mapping: reversing a direction there reverses the gauge too.
-  function place(joint: Joint, position: number) {
-    const at = fraction(joint, position);
+  function place(joint: Joint, value: number) {
+    const at = fraction(joint, value);
     const arrow = joint === 'base' ? 'right' : joint === 'wristRoll' ? 'rollRight' : null;
     return (arrow && arrowToJog(arrow, vertical).dir < 0 ? 1 - at : at) * 100;
   }
@@ -45,13 +45,13 @@ export function Gauges({ state, vertical, onSelect }: Props) {
       >
         <Text style={[styles.name, selected && styles.selectedText]}>{JOINT_NAMES[joint]}</Text>
         <View style={[styles.track, selected && styles.selectedTrack]}>
-          {state && (
+          {position && (
             <View
               testID={`marker-${joint}`}
               style={[
                 styles.marker,
                 selected && styles.selectedMarker,
-                { left: `${place(joint, state[joint])}%` },
+                { left: `${place(joint, position[joint])}%` },
               ]}
             />
           )}

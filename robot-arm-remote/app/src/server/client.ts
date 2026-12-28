@@ -18,7 +18,7 @@ const NO_ANSWER: Reply = { ok: false, code: 'NO_ANSWER' };
 // Unique over restarts of the app too: the server answers a repeated id with the old reply.
 const session = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 let counter = 0;
-const newId = () => `${session}-${++counter}`;
+export const newId = () => `${session}-${++counter}`;
 
 // Keeps one logged-in connection to the task server, retrying until disconnect() is called.
 export class ServerClient {
@@ -48,11 +48,10 @@ export class ServerClient {
   }
 
   // Never repeated by itself: an action that got no answer may have been carried out, and the
-  // next snapshot shows whether it was.
-  request(message: Request): Promise<Reply> {
+  // next snapshot shows whether it was. A caller that does repeat it must pass the same requestId.
+  request(message: Request, requestId = newId()): Promise<Reply> {
     const socket = this.socket;
     if (this.view.status !== 'connected' || !socket) return Promise.resolve(NO_ANSWER);
-    const requestId = newId();
     return new Promise((resolve) => {
       const timer = setTimeout(() => this.answer(requestId, NO_ANSWER), ANSWER_MS);
       this.waiting.set(requestId, (reply) => {

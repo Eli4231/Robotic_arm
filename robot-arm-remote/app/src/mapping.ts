@@ -1,10 +1,10 @@
-import { Dir, JogJoint } from './protocol';
+import { Dir, JointName } from './server/protocol';
 
 export type Vertical = 'shoulder' | 'elbow' | 'wristPitch';
 export type Arrow = 'up' | 'down' | 'left' | 'right' | 'rollLeft' | 'rollRight' | 'clawOpen' | 'clawClose';
 
 // If the arm moves opposite to an arrow, change the direction here.
-export function arrowToJog(arrow: Arrow, vertical: Vertical): { joint: JogJoint; dir: Dir } {
+export function arrowToJog(arrow: Arrow, vertical: Vertical): { joint: JointName; dir: Dir } {
   switch (arrow) {
     // Measured on the arm: a smaller pulse turns the base right, seen from behind.
     case 'right':

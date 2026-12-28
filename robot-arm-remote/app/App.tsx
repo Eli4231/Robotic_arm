@@ -6,48 +6,51 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { BackHandler, I18nManager, StyleSheet } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { ConnectScreen } from './src/screens/ConnectScreen';
-import { ControlScreen } from './src/screens/ControlScreen';
+import { LoginScreen } from './src/screens/LoginScreen';
+import { MainScreen } from './src/screens/MainScreen';
 import { colors } from './src/theme';
-import { useRobot } from './src/useRobot';
+import { useMachine } from './src/useMachine';
 
 // The layout is never mirrored, so the arrows keep their physical sides on a Hebrew phone too.
 I18nManager.allowRTL(false);
 
 export default function App() {
-  const { snapshot, connect, disconnect, send, jog } = useRobot();
-  const [controlling, setControlling] = useState(false);
+  const { view, api } = useMachine();
+  const { status, problem } = view;
+  const [inside, setInside] = useState(false);
   // Not waited for: until the fonts arrive (or if they fail) the system font is used.
   useFonts({ Karantina_700Bold, IBMPlexSansHebrew_500Medium, IBMPlexSansHebrew_700Bold });
 
-  // Once connected, stay on the control screen even if the link drops (it shows the status).
+  // Once logged in, stay inside even if the link drops (the status shows it), unless the server
+  // ended the session.
   useEffect(() => {
-    if (snapshot.status === 'connected') setControlling(true);
-  }, [snapshot.status]);
+    if (status === 'connected') setInside(true);
+    else if (problem) setInside(false);
+  }, [status, problem]);
 
-  function back() {
-    disconnect();
-    setControlling(false);
+  function logOut() {
+    api.disconnect();
+    setInside(false);
   }
 
   useEffect(() => {
-    if (!controlling) return;
+    if (!inside) return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      back();
+      logOut();
       return true;
     });
     return () => subscription.remove();
-  }, [controlling]);
+  }, [inside]);
 
   return (
     <SafeAreaProvider>
       <SafeAreaView style={styles.safe} edges={['top']}>
         <StatusBar style="dark" />
-        <SafeAreaView style={controlling ? styles.safe : styles.panel} edges={['bottom', 'left', 'right']}>
-          {controlling ? (
-            <ControlScreen snapshot={snapshot} jog={jog} send={send} onBack={back} />
+        <SafeAreaView style={inside ? styles.safe : styles.panel} edges={['bottom', 'left', 'right']}>
+          {inside ? (
+            <MainScreen view={view} api={api} onLogout={logOut} />
           ) : (
-            <ConnectScreen status={snapshot.status} onConnect={connect} />
+            <LoginScreen view={view} onLogin={api.connect} />
           )}
         </SafeAreaView>
       </SafeAreaView>
@@ -57,6 +60,6 @@ export default function App() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.shell },
-  // The connect screen ends in the dark panel, which continues under the home indicator.
+  // The login screen ends in the dark panel, which continues under the home indicator.
   panel: { flex: 1, backgroundColor: colors.panel },
 });

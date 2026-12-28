@@ -1,17 +1,17 @@
 import { JogController } from '../src/jog';
 import { arrowToJog } from '../src/mapping';
-import { Command } from '../src/protocol';
+import { JogMessage } from '../src/server/protocol';
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
 
 function setup() {
-  const sent: Command[] = [];
+  const sent: JogMessage[] = [];
   return { sent, jog: new JogController((c) => sent.push(c)) };
 }
 
-const BASE = { cmd: 'jog', joint: 'base', dir: 1 };
-const ELBOW = { cmd: 'jog', joint: 'elbow', dir: -1 };
+const BASE = { type: 'jog', joint: 'base', dir: 1 };
+const ELBOW = { type: 'jog', joint: 'elbow', dir: -1 };
 
 test('press repeats every 100ms', () => {
   const { sent, jog } = setup();
@@ -26,7 +26,7 @@ test('release stops', () => {
   jog.press('base', 1);
   jog.release('base', 1);
   jest.advanceTimersByTime(500);
-  expect(sent).toEqual([BASE, { cmd: 'stop' }]);
+  expect(sent).toEqual([BASE, { type: 'jogStop' }]);
 });
 
 test('second press wins', () => {
