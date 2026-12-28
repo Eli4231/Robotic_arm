@@ -1,16 +1,10 @@
 #pragma once
 #include <stdint.h>
 
+#include "Joints.h"
+
 // Movement and safety rules of the arm, without any hardware dependency.
 // Positions are servo pulse widths in microseconds. All times are millis() values; differences are unsigned so wraparound is harmless.
-
-// Joint i is on PCA9685 channel i.
-enum JointId : uint8_t { BASE, SHOULDER, ELBOW, WRIST_PITCH, WRIST_ROLL, CLAW, JOINT_COUNT };
-
-struct Limits {
-  int min;
-  int max;
-};
 
 struct ArmConfig {
   Limits limits[JOINT_COUNT];

@@ -2,5 +2,6 @@ node_modules/
 .pio/
 .expo/
 firmware/include/secrets.h
+firmware/sim/build/
 server/.env
 server/data/
