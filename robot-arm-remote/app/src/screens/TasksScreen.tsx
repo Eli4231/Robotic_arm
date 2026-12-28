@@ -9,9 +9,9 @@ import { actionText, replyText } from '../server/text';
 import { colors } from '../theme';
 import { MachineApi, MachineView } from '../useMachine';
 
-type Props = { view: MachineView; api: MachineApi };
+type Props = { view: MachineView; api: MachineApi; onEdit: (task?: Task) => void };
 
-export function TasksScreen({ view, api }: Props) {
+export function TasksScreen({ view, api, onEdit }: Props) {
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
@@ -72,6 +72,7 @@ export function TasksScreen({ view, api }: Props) {
               api.act({ type: 'startTask', taskId: task.id });
             }}
           />
+          <Button style={styles.grow} kind="plain" label="עריכה" disabled={busy || task.actions === null} onPress={() => onEdit(task)} />
           <Button style={styles.grow} kind="plain" label="מחיקה" disabled={busy} onPress={() => setDeleting(true)} />
         </View>
       </>
@@ -83,6 +84,7 @@ export function TasksScreen({ view, api }: Props) {
       {step && <NextStep step={step} view={view} api={api} />}
       <RunProgress view={view} />
       <View style={styles.buttons}>
+        <Button style={styles.start} label="משימה חדשה" onPress={() => onEdit()} />
         <Button style={styles.grow} kind="plain" label="רענון" disabled={!connected} onPress={load} />
       </View>
       {error && <Card alert><Body>{error}</Body></Card>}

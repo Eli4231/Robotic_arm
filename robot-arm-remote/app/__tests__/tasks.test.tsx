@@ -44,7 +44,7 @@ test('a running task shows its progress and cannot be edited, deleted or started
   expect(progress().getByText('סגירת הצבת')).toBeTruthy();
   // One of three actions is finished.
   expect(screen.getByTestId('progress-bar')).toHaveStyle({ width: `${(1 / 3) * 100}%` });
-  for (const label of ['הפעלה', 'מחיקה']) expect(button(label)).toBeDisabled();
+  for (const label of ['הפעלה', 'עריכה', 'מחיקה']) expect(button(label)).toBeDisabled();
   await press('עצירה');
   expect(sent('stop')).toHaveLength(1);
 });

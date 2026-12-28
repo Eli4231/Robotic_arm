@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { BackHandler, I18nManager, StyleSheet } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { Draft } from './src/draft';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { MainScreen } from './src/screens/MainScreen';
 import { colors } from './src/theme';
@@ -17,6 +18,7 @@ I18nManager.allowRTL(false);
 export default function App() {
   const { view, api } = useMachine();
   const { status, problem } = view;
+  const [draft, setDraft] = useState<Draft | null>(null); // kept here so that a lost session doesn't lose it
   const [inside, setInside] = useState(false);
   // Not waited for: until the fonts arrive (or if they fail) the system font is used.
   useFonts({ Karantina_700Bold, IBMPlexSansHebrew_500Medium, IBMPlexSansHebrew_700Bold });
@@ -48,7 +50,7 @@ export default function App() {
         <StatusBar style="dark" />
         <SafeAreaView style={inside ? styles.safe : styles.panel} edges={['bottom', 'left', 'right']}>
           {inside ? (
-            <MainScreen view={view} api={api} onLogout={logOut} />
+            <MainScreen view={view} api={api} draft={draft} setDraft={setDraft} onLogout={logOut} />
           ) : (
             <LoginScreen view={view} onLogin={api.connect} />
           )}

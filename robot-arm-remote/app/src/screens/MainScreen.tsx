@@ -1,19 +1,28 @@
 import { ComponentRef, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusPanel } from '../components/StatusPanel';
+import { TeachPanel } from '../components/TeachPanel';
+import { Draft, newDraft } from '../draft';
 import { inControl } from '../server/guide';
 import { colors, fonts, hebrew } from '../theme';
 import { MachineApi, MachineView } from '../useMachine';
 import { ControlScreen } from './ControlScreen';
+import { EditorScreen } from './EditorScreen';
 import { TasksScreen } from './TasksScreen';
 
-type Props = { view: MachineView; api: MachineApi; onLogout: () => void };
+type Props = {
+  view: MachineView;
+  api: MachineApi;
+  draft: Draft | null; // the task being edited, if any
+  setDraft: (draft: Draft | null) => void;
+  onLogout: () => void;
+};
 
 type Tab = 'manual' | 'tasks';
 // In the order they are read, from the right.
 const TABS: [Tab, string][] = [['manual', 'ידני'], ['tasks', 'משימות']];
 
-export function MainScreen({ view, api, onLogout }: Props) {
+export function MainScreen({ view, api, draft, setDraft, onLogout }: Props) {
   const stopView = useRef<ComponentRef<typeof View>>(null);
   const [tab, setTab] = useState<Tab>('manual');
   const { status, machine, notice } = view;
@@ -48,8 +57,25 @@ export function MainScreen({ view, api, onLogout }: Props) {
             <Text style={styles.noticeText}>{notice}</Text>
           </Pressable>
         )}
+        {tab === 'manual' && draft && (
+          <TeachPanel view={view} draft={draft} onChange={setDraft} onBack={() => setTab('tasks')} />
+        )}
         {tab === 'manual' && <ControlScreen view={view} api={api} stopView={stopView} canStop={canStop} />}
-        {tab === 'tasks' && <TasksScreen view={view} api={api} />}
+        {tab === 'tasks' && !draft && (
+          <TasksScreen view={view} api={api} onEdit={(task) => setDraft(newDraft(task))} />
+        )}
+        {tab === 'tasks' && draft && (
+          <EditorScreen
+            view={view}
+            api={api}
+            draft={draft}
+            onChange={setDraft}
+            onTeach={(target) => {
+              setDraft({ ...draft, target });
+              setTab('manual');
+            }}
+          />
+        )}
       </View>
 
       <View style={styles.footer}>
