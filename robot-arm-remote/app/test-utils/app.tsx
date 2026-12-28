@@ -71,3 +71,17 @@ export async function open(changes: Partial<Machine> = {}) {
   await typeLogin();
   await enter(changes);
 }
+
+export const TASK = {
+  id: 7, name: 'איסוף בקבוק', version: 2, updatedAt: '2026-12-28T09:00:00.000Z',
+  actions: [
+    { type: 'move', name: 'התחלה', position: { base: 1500, shoulder: 1500, elbow: 1500, wristPitch: 700, wristRoll: 1500 } },
+    { type: 'claw', op: 'close', width: 1900 },
+    { type: 'wait', ms: 1500 },
+  ],
+};
+export async function openTasks(changes: Partial<Machine> = {}, tasks: object[] = [TASK]) {
+  await open({ mode: 'TASK', ...changes });
+  await press('משימות');
+  await answer('listTasks', { ok: true, data: tasks });
+}

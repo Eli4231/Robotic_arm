@@ -1,15 +1,21 @@
-import { ComponentRef, useRef } from 'react';
+import { ComponentRef, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusPanel } from '../components/StatusPanel';
 import { inControl } from '../server/guide';
 import { colors, fonts, hebrew } from '../theme';
 import { MachineApi, MachineView } from '../useMachine';
 import { ControlScreen } from './ControlScreen';
+import { TasksScreen } from './TasksScreen';
 
 type Props = { view: MachineView; api: MachineApi; onLogout: () => void };
 
+type Tab = 'manual' | 'tasks';
+// In the order they are read, from the right.
+const TABS: [Tab, string][] = [['manual', 'ידני'], ['tasks', 'משימות']];
+
 export function MainScreen({ view, api, onLogout }: Props) {
   const stopView = useRef<ComponentRef<typeof View>>(null);
+  const [tab, setTab] = useState<Tab>('manual');
   const { status, machine, notice } = view;
   const canStop = status === 'connected' && !!machine && machine.state !== 'OFFLINE';
 
@@ -19,8 +25,20 @@ export function MainScreen({ view, api, onLogout }: Props) {
         <Pressable accessibilityRole="button" accessibilityLabel="יציאה" style={styles.logout} onPress={onLogout}>
           <Text style={styles.logoutText}>יציאה</Text>
         </Pressable>
-        <Text style={styles.title}>שליטה ידנית</Text>
-        <View style={styles.logout} />
+        <View style={styles.tabs}>
+          {TABS.map(([name, label]) => (
+            <Pressable
+              key={name}
+              accessibilityRole="tab"
+              accessibilityLabel={label}
+              accessibilityState={{ selected: tab === name }}
+              style={[styles.tab, tab === name && styles.current]}
+              onPress={() => setTab(name)}
+            >
+              <Text style={[styles.tabText, tab === name && styles.currentText]}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
       </View>
 
       <View style={styles.body}>
@@ -30,7 +48,8 @@ export function MainScreen({ view, api, onLogout }: Props) {
             <Text style={styles.noticeText}>{notice}</Text>
           </Pressable>
         )}
-        <ControlScreen view={view} api={api} stopView={stopView} canStop={canStop} />
+        {tab === 'manual' && <ControlScreen view={view} api={api} stopView={stopView} canStop={canStop} />}
+        {tab === 'tasks' && <TasksScreen view={view} api={api} />}
       </View>
 
       <View style={styles.footer}>
@@ -71,10 +90,14 @@ export function MainScreen({ view, api, onLogout }: Props) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.shell },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, height: 48 },
-  logout: { width: 64, height: 44, justifyContent: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, height: 52 },
+  logout: { width: 52, height: 44, justifyContent: 'center' },
   logoutText: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
-  title: { flex: 1, textAlign: 'center', fontFamily: fonts.title, fontSize: 36, color: colors.ink },
+  tabs: { flex: 1, flexDirection: 'row-reverse', gap: 4 },
+  tab: { paddingHorizontal: 12, height: 44, borderRadius: 10, justifyContent: 'center' },
+  current: { backgroundColor: colors.panel },
+  tabText: { fontFamily: fonts.title, fontSize: 28, color: colors.ink },
+  currentText: { color: colors.shell },
   body: { flex: 1, paddingHorizontal: 12, gap: 8 },
   notice: { backgroundColor: colors.redDark, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 },
   noticeText: { ...hebrew, fontFamily: fonts.bold, fontSize: 15, color: colors.white },
