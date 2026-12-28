@@ -10,6 +10,7 @@
     "add-user": "node --disable-warning=ExperimentalWarning --env-file=.env src/addUser.ts",
     "mock": "node --env-file=.env mock/controller.ts",
     "test": "node --disable-warning=ExperimentalWarning --test \"test/**/*.test.ts\"",
+    "test:firmware": "node ../firmware/sim/build.mjs --test && node ../firmware/sim/build.mjs --acceptance",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

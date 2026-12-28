@@ -1,4 +1,5 @@
-// The acceptance tests of section 11 in the design, over real connections and against the mock controller.
+// The acceptance tests of section 11 in the design, over real connections and against the mock controller,
+// or against the real arm logic when FIRMWARE_SIM is the path of firmware/sim/build/robot-sim (npm run test:firmware).
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -7,12 +8,15 @@ import { DatabaseSync } from 'node:sqlite';
 import { test, type TestContext } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { startMockController } from '../mock/controller.ts';
+import { startFirmwareController } from '../mock/firmware.ts';
 import { startServer } from '../src/server.ts';
 import { Store, type EventRow, type Run } from '../src/store.ts';
 import type { Action } from '../src/task.ts';
 import { addUsers, Client, KEY, until } from './client.ts';
 import { move, transfer } from './helpers.ts';
 
+const { FIRMWARE_SIM } = process.env;
+const startController = FIRMWARE_SIM ? startFirmwareController(FIRMWARE_SIM) : startMockController;
 const FAST = 20_000;
 const farMove: Action[] = [move('far', { base: 2300 }), { type: 'claw', op: 'open' }]; // 4 s at the real speed
 
@@ -26,7 +30,7 @@ async function setup(t: TestContext, options: { speedUsPerSec?: number; position
     return { store, port: server.port, stop: async () => { await server.close(); store.close(); } };
   };
   const system = { ...await open(0), dbPath, restart: async () => {} };
-  const mock = await startMockController({
+  const mock = await startController({
     url: `ws://127.0.0.1:${system.port}`, key: KEY, reconnectMs: 100, ...options,
   });
   system.restart = async () => {
