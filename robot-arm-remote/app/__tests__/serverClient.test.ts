@@ -48,7 +48,10 @@ test('server addresses', () => {
   // Anything with a name is on the internet, and the password must not travel unencrypted.
   expect(toServerUrl('robot.duckdns.org')).toBe('wss://robot.duckdns.org/app');
   expect(toServerUrl('http://robot.duckdns.org/')).toBe('wss://robot.duckdns.org/app');
-  for (const bad of ['', 'abc', '1.2.3', '1.2.3.999', 'a b.com', '10.0.0.5:99999', 'robot..org']) {
+  // 10.x, 172.16-31.x, 192.168.x, 127.x and 169.254.x are local; a public address would send the password in the clear.
+  expect(toServerUrl('10.236.166.174')).toBe('ws://10.236.166.174:8080/app');
+  expect(toServerUrl('172.20.1.5')).toBe('ws://172.20.1.5:8080/app');
+  for (const bad of ['8.8.8.8', '172.32.0.1', '192.169.1.1', '', 'abc', '1.2.3', '1.2.3.999', 'a b.com', '10.0.0.5:99999', 'robot..org']) {
     expect(toServerUrl(bad)).toBeNull();
   }
 });
