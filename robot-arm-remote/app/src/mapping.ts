@@ -4,7 +4,7 @@ export type Vertical = 'shoulder' | 'elbow' | 'wristPitch';
 export type Arrow = 'up' | 'down' | 'left' | 'right' | 'rollLeft' | 'rollRight' | 'clawOpen' | 'clawClose';
 
 // Which way a larger pulse moves the joint that ▲ drives. Measured on the arm (2026-12-31): the shoulder and the
-// elbow go down with a larger pulse, so ▲ sends -1 for them. The wrist pitch is not measured yet.
+// elbow go down with a larger pulse, so ▲ sends -1 for them. The wrist pitch was checked on the arm too: ▲ sends +1.
 const UP: Record<Vertical, Dir> = { shoulder: -1, elbow: -1, wristPitch: 1 };
 
 // If the arm moves opposite to an arrow, change the direction here.
