@@ -59,7 +59,9 @@ test('arrow mapping', () => {
     expect(arrowToJog('left', vertical)).toEqual({ joint: 'base', dir: 1 });
     expect(arrowToJog('rollRight', vertical)).toEqual({ joint: 'wristRoll', dir: 1 });
     expect(arrowToJog('rollLeft', vertical)).toEqual({ joint: 'wristRoll', dir: -1 });
-    expect(arrowToJog('up', vertical)).toEqual({ joint: vertical, dir: 1 });
-    expect(arrowToJog('down', vertical)).toEqual({ joint: vertical, dir: -1 });
+    // Measured: the shoulder and the elbow go down with a larger pulse, so ▲ sends -1 for them.
+    const up = vertical === 'wristPitch' ? 1 : -1;
+    expect(arrowToJog('up', vertical)).toEqual({ joint: vertical, dir: up });
+    expect(arrowToJog('down', vertical)).toEqual({ joint: vertical, dir: -up });
   }
 });

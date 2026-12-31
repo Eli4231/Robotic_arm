@@ -201,7 +201,7 @@ test('center button cycles shoulder, elbow, wrist pitch', async () => {
   await up(finger(3, 'up'));
   await fireEvent.press(button('החלפת מפרק'));
   expect(selected('כתף')).toBeTruthy();
-  expect(commands()).toEqual([JOG('shoulder', 1), STOP, JOG('elbow', -1), STOP, JOG('wristPitch', 1), STOP]);
+  expect(commands()).toEqual([JOG('shoulder', -1), STOP, JOG('elbow', 1), STOP, JOG('wristPitch', 1), STOP]);
 });
 
 test('tapping a gauge selects the joint for up and down', async () => {
@@ -215,13 +215,13 @@ test('tapping a gauge selects the joint for up and down', async () => {
   await down(finger(2, 'up'));
   await up(finger(2, 'up'));
   expect(selected('מרפק')).toBeTruthy();
-  expect(commands()).toEqual([JOG('shoulder', 1), STOP, JOG('elbow', 1), STOP]);
+  expect(commands()).toEqual([JOG('shoulder', -1), STOP, JOG('elbow', -1), STOP]);
 });
 
 test('gauges show where each joint is in its range', async () => {
   await open();
   expect(screen.getByTestId('marker-base')).toHaveStyle({ left: '50%' });
-  expect(screen.getByTestId('marker-shoulder')).toHaveStyle({ left: `${(330 / 1330) * 100}%` });
+  expect(screen.getByTestId('marker-shoulder')).toHaveStyle({ left: `${(1 - 330 / 1330) * 100}%` });
   // Turning right lowers the base pulse, and the marker moves right with it.
   await machine({ position: { ...MACHINE.position!, base: 600, wristRoll: 2500 } });
   expect(screen.getByTestId('marker-base')).toHaveStyle({ left: '100%' });
@@ -299,7 +299,7 @@ test('a second arrow takes over, and releasing the first keeps it moving', async
   await advance(100);
   await up(second);
   await advance(500);
-  const upJog = JOG('shoulder', 1);
+  const upJog = JOG('shoulder', -1);
   expect(commands()).toEqual([JOG('base', -1), upJog, upJog, STOP]);
 });
 

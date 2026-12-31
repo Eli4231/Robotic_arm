@@ -26,8 +26,12 @@ export function Gauges({ position, vertical, onSelect }: Props) {
   // This is read from the arrow mapping: reversing a direction there reverses the gauge too.
   function place(joint: Joint, value: number) {
     const at = fraction(joint, value);
-    const arrow = joint === 'base' ? 'right' : joint === 'wristRoll' ? 'rollRight' : null;
-    return (arrow && arrowToJog(arrow, vertical).dir < 0 ? 1 - at : at) * 100;
+    // The arrow that moves the marker right: the right arrow, the right roll arrow, or ▲ for the vertical joints.
+    const sign = joint === 'base' ? arrowToJog('right', vertical).dir
+      : joint === 'wristRoll' ? arrowToJog('rollRight', vertical).dir
+      : isVertical(joint) ? arrowToJog('up', joint).dir
+      : 1;
+    return (sign < 0 ? 1 - at : at) * 100;
   }
 
   function gauge(joint: Joint) {

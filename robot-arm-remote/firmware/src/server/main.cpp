@@ -103,6 +103,7 @@ void moveTask(void *) {
     for (int i = 0; i < JOINT_COUNT && !failed; i++) {
       if (output[i] == written[i]) continue;
       if (writeServo(i, output[i])) {
+        Serial.printf("Servo %d: %d us\n", i, output[i]);
         written[i] = output[i];
         continue;
       }
@@ -133,6 +134,9 @@ void onWebSocketEvent(WStype_t type, uint8_t *payload, size_t length) {
     robot.disconnected();
     Serial.println("Not connected to the server; the arm holds its position.");
   } else if (type == WStype_TEXT) {
+    if (length > 0 && payload[0] == '{' && strstr(reinterpret_cast<const char *>(payload), "\"state\"") == nullptr) {
+      Serial.printf("From server: %.*s\n", static_cast<int>(length < 100 ? length : 100), reinterpret_cast<const char *>(payload));
+    }
     bool valid;
     {
       Lock lock;
