@@ -10,7 +10,8 @@
 
 // The task server. On a local network: the name of the computer that runs it, ending in .local (see the
 // computer's name in Settings > System > About), without encryption. The arm looks it up on every network.
-// A fixed address such as "192.168.1.10" also works, but is then right for one network only.
+// A fixed address such as "192.168.1.10" also works, but is then right for one network only. Use the
+// .local name only on your own network or hotspot: another computer there could answer to that name.
 #define SERVER_HOST "my-computer.local"
 #define SERVER_PORT 8080
 #define SERVER_TLS false
