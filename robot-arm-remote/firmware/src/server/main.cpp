@@ -1,7 +1,9 @@
 #include <Adafruit_PWMServoDriver.h>
 #include <Arduino.h>
+#include <ESPmDNS.h>
 #include <WebSocketsClient.h>
 #include <WiFi.h>
+#include <WiFiMulti.h>
 #include <Wire.h>
 
 #include "Robot.h"
@@ -33,6 +35,7 @@ const int STATE_MS = 200;
 const int RECONNECT_MS = 2000;
 const int WRITE_ATTEMPTS = 3;
 const size_t MESSAGE_SIZE = 512;
+const int RESOLVE_RETRY_MS = 5000;
 
 SemaphoreHandle_t robotLock;  // guards robot; held only for short work, never while using the network or I2C
 Robot robot(RobotConfig(ARM_LIMITS, ARM_HOME));
@@ -164,11 +167,69 @@ void sendState() {
   webSocket.sendTXT(message, size);
 }
 
+// Known networks, tried in the order of the strongest signal. The arm can move between them without a new upload.
+WiFiMulti wifiMulti;
+
+void addNetworks() {
+  wifiMulti.addAP(WIFI_SSID, WIFI_PASSWORD);
+#ifdef WIFI_SSID_2
+  wifiMulti.addAP(WIFI_SSID_2, WIFI_PASSWORD_2);
+#endif
+#ifdef WIFI_SSID_3
+  wifiMulti.addAP(WIFI_SSID_3, WIFI_PASSWORD_3);
+#endif
+}
+
+// A server name ending in .local (the computer's name) is looked up on the network each time, because the
+// computer's address changes from network to network. Anything else is used as it is.
+String serverHost = SERVER_HOST;
+
+void startServerConnection(const String &host) {
+  webSocket.disconnect();
+  if (SERVER_TLS) {
+    webSocket.beginSslWithCA(host.c_str(), SERVER_PORT, "/controller", ROOT_CERTIFICATES);
+  } else {
+    webSocket.begin(host.c_str(), SERVER_PORT, "/controller");
+  }
+}
+
+bool hasLocalName() {
+  String name = SERVER_HOST;
+  return name.endsWith(".local");
+}
+
+// Looks the server up while there is no connection to it. Returns quickly when there is nothing to do.
+void findServer() {
+  static uint32_t lastTry = 0;
+  if (!hasLocalName() || WiFi.status() != WL_CONNECTED || webSocket.isConnected()) return;
+  if (lastTry != 0 && millis() - lastTry < RESOLVE_RETRY_MS) return;
+  lastTry = millis();
+  String name = SERVER_HOST;
+  name.remove(name.length() - 6);  // MDNS.queryHost wants the name without ".local"
+  IPAddress ip = MDNS.queryHost(name.c_str(), 2000);
+  if (ip == IPAddress(0, 0, 0, 0)) {
+    Serial.printf("Cannot find %s on this network. Is the server computer on it?\n", SERVER_HOST);
+    return;
+  }
+  String found = ip.toString();
+  if (found == serverHost) return;
+  serverHost = found;
+  Serial.printf("Server %s is at %s\n", SERVER_HOST, found.c_str());
+  startServerConnection(serverHost);
+}
+
 void reportWiFi() {
   static bool wasConnected = false;
   bool connected = WiFi.status() == WL_CONNECTED;
-  if (connected != wasConnected) Serial.println(connected ? "Wi-Fi connected." : "Wi-Fi lost, reconnecting...");
+  if (connected != wasConnected) {
+    if (connected) {
+      Serial.printf("Wi-Fi connected to %s. This board: %s\n", WiFi.SSID().c_str(), WiFi.localIP().toString().c_str());
+    } else {
+      Serial.println("Wi-Fi lost, reconnecting...");
+    }
+  }
   wasConnected = connected;
+  if (!connected) wifiMulti.run();  // picks a known network that is in range; may take a few seconds
 }
 
 void readSerial() {
@@ -198,19 +259,20 @@ void setup() {
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
   WiFi.setSleep(false);  // lower command latency
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  addNetworks();
   webSocket.onEvent(onWebSocketEvent);
   webSocket.setReconnectInterval(RECONNECT_MS);
-  if (SERVER_TLS) {
-    webSocket.beginSslWithCA(SERVER_HOST, SERVER_PORT, "/controller", ROOT_CERTIFICATES);
+  if (hasLocalName()) {
+    MDNS.begin("recyclebot-arm");  // needed to ask other computers for their addresses
   } else {
-    webSocket.begin(SERVER_HOST, SERVER_PORT, "/controller");
+    startServerConnection(serverHost);
   }
 }
 
 void loop() {
   readSerial();
   reportWiFi();
+  findServer();
   bool drop;
   {
     Lock lock;

@@ -11,7 +11,7 @@
 
 ## בלי כוח לסרוואים
 
-1. **הגדרות.** ב-`firmware/include/secrets.h` מוסיפים את ארבע השורות החדשות מ-`secrets.example.h`: `SERVER_HOST` (כתובת המחשב, מ-`ipconfig`), `SERVER_PORT`, `SERVER_TLS false` ו-`CONTROLLER_KEY`. ב-`server/.env` קובעים את אותו `CONTROLLER_KEY` ו-`HOST=0.0.0.0`.
+1. **הגדרות.** ב-`firmware/include/secrets.h` מוסיפים את ארבע השורות החדשות מ-`secrets.example.h`: `SERVER_HOST` (שם המחשב עם הסיומת `.local`, למשל `Eli.local`, כך שהזרוע מוצאת אותו בכל רשת. רשתות נוספות שאליהן לוקחים את הזרוע מוסיפים ב-`WIFI_SSID_2` ו-`WIFI_PASSWORD_2` אפשר גם כתובת קבועה מ-`ipconfig`, אבל היא נכונה לרשת אחת), `SERVER_PORT`, `SERVER_TLS false` ו-`CONTROLLER_KEY`. ב-`server/.env` קובעים את אותו `CONTROLLER_KEY` ו-`HOST=0.0.0.0`.
 2. **בדיקות על הלוח:** `pio test -d firmware -e server`. מצופה: 22 בדיקות, 0 כישלונות.
 3. **חיבור.** מפעילים `npm start` בתיקיית `server` ומאשרים את חומת האש של Windows. צורבים עם `pio run -d firmware -e server -t upload` ופותחים `pio device monitor -d firmware`. מצופה: `Wi-Fi connected.` ואז `Connected to the server.`
 4. **ניתוק.** עוצרים את השרת. מצופה: `Not connected to the server; the arm holds its position.` אחרי הפעלה מחדש החיבור חוזר לבד.
